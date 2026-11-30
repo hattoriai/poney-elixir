@@ -74,8 +74,9 @@ defmodule Poney.SchemaTest do
   test "knows every keyword of the published schema" do
     assert Keywords.unknown(
              Schema.schema(),
-             ~w(type $ref properties required additionalProperties items enum const anyOf
-             minItems minLength minimum exclusiveMinimum pattern default description title $schema $id definitions)
+             ~w(type $ref properties required additionalProperties propertyNames items enum
+             const anyOf oneOf allOf minItems minLength minimum maximum exclusiveMinimum
+             pattern default description title $schema $id definitions)
            ) == []
 
     assert [{"#/properties/a", "uniqueItems"}] =

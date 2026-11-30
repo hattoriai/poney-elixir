@@ -12,10 +12,21 @@ defmodule Poney.Rules do
 
   alias Poney.{Issue, Ref}
 
-  @core_entity_kinds ~w(person system web-app service gateway database cache message-broker
-                        external component interface library)
+  @core_entity_kinds ~w(person system web-app mobile-app desktop-app service gateway database
+                        cache message-broker external component interface library class
+                        enumeration deployment-node)
   @core_relationship_kinds ~w(uses calls reads writes reads-writes publishes subscribes
-                              depends-on implements)
+                              depends-on implements extends association aggregation
+                              composition deployed-on)
+  @classifiers ~w(class interface enumeration)
+  @associations ~w(association aggregation composition)
+
+  # The kinds with a default style (§7): the published default presentation.
+  @styled_by_default Poney.Schema.schema()
+                     |> get_in(["definitions", "PoneyDocument", "properties", "presentation"])
+                     |> Map.fetch!("default")
+                     |> Map.fetch!("kinds")
+                     |> Map.keys()
 
   @spec check(map()) :: [Issue.t()]
   def check(doc) do
@@ -25,6 +36,7 @@ defmodule Poney.Rules do
       &unique/2,
       &entities/2,
       &relationships/2,
+      &repositories/2,
       &data_types/2,
       &data_relations/2,
       &data_flows/2,
@@ -153,15 +165,17 @@ defmodule Poney.Rules do
     Enum.flat_map(@collections, fn {path} -> duplicates(get_in(doc, path), path) end)
   end
 
-  defp duplicates(items, path) do
-    items
-    |> Enum.with_index()
-    |> Enum.reduce({MapSet.new(), []}, fn {item, i}, {seen, issues} ->
-      id = item["id"]
+  defp duplicates(items, path),
+    do: repeated(ids_at(items, path), &~s(Duplicate id "#{&1}"))
 
+  defp ids_at(items, path), do: Enum.with_index(items, &{&1["id"], path ++ [&2, "id"]})
+
+  # Each id used again after its first use, as an error at its path.
+  defp repeated(ids, message) do
+    ids
+    |> Enum.reduce({MapSet.new(), []}, fn {id, at}, {seen, issues} ->
       if MapSet.member?(seen, id),
-        do:
-          {seen, [Issue.error(Issue.path(path ++ [i, "id"]), ~s(Duplicate id "#{id}")) | issues]},
+        do: {seen, [Issue.error(Issue.path(at), message.(id)) | issues]},
         else: {MapSet.put(seen, id), issues}
     end)
     |> elem(1)
@@ -210,9 +224,61 @@ defmodule Poney.Rules do
 
   defp entities(doc, index) do
     each(doc["model"]["entities"], ["model", "entities"], fn e, path ->
-      entity(index, e["parent"], path ++ ["parent"]) ++ cycle(e, index, path)
+      entity(index, e["parent"], path ++ ["parent"]) ++
+        cycle(e, index, path) ++ members_of(e, path) ++ node_parent(e, index, path)
     end)
   end
+
+  # R15: members belong to classes, interfaces and enumerations; literals
+  # to enumerations; only a class is abstract.
+  defp members_of(e, path) do
+    kind = e["kind"]
+    classifier? = kind in @classifiers
+
+    [
+      (not classifier? and (e["attributes"] || e["operations"])) &&
+        Issue.error(
+          Issue.path(path ++ [if(e["attributes"], do: "attributes", else: "operations")]),
+          "A #{kind} has no attributes or operations",
+          ~s(Only a "class", an "interface" or an "enumeration" has attributes and operations. Change the kind, or remove them.)
+        ),
+      e["literals"] && kind != "enumeration" &&
+        Issue.error(
+          Issue.path(path ++ ["literals"]),
+          "A #{kind} has no literals",
+          ~s(Only an "enumeration" has literals. Change the kind to "enumeration", or remove them.)
+        ),
+      (not is_nil(e["abstract"]) and kind != "class") &&
+        Issue.error(
+          Issue.path(path ++ ["abstract"]),
+          "Only a class is abstract",
+          ~s(Remove "abstract", or change the kind to "class".)
+        )
+    ]
+    |> Enum.filter(&is_struct(&1, Issue))
+  end
+
+  # R19: a deployment node is inside a deployment node, or at the top.
+  defp node_parent(%{"kind" => "deployment-node", "parent" => parent}, index, path)
+       when is_binary(parent) do
+    case index.entities[parent] do
+      %{"kind" => kind} when kind != "deployment-node" ->
+        [
+          Issue.error(
+            Issue.path(path ++ ["parent"]),
+            ~s(A deployment node is inside "#{parent}", which is not a deployment node),
+            ~s(Put a deployment node inside another deployment node, or at the top. Say what runs on it with a "deployed-on" relationship.)
+          )
+        ]
+
+      _ ->
+        []
+    end
+  end
+
+  defp node_parent(_entity, _index, _path), do: []
+
+  defp node?(index, id), do: get_in(index.entities, [id, "kind"]) == "deployment-node"
 
   defp cycle(e, index, path),
     do: climb(index.entities[e["parent"]], MapSet.new([e["id"]]), index, path)
@@ -236,8 +302,99 @@ defmodule Poney.Rules do
     each(doc["model"]["relationships"], ["model", "relationships"], fn r, path ->
       entity(index, r["source"], path ++ ["source"]) ++
         entity(index, r["target"], path ++ ["target"]) ++
-        each(r["data"], path ++ ["data"], &data_type(index, &1, &2))
+        each(r["data"], path ++ ["data"], &data_type(index, &1, &2)) ++
+        multiplicity(r, path) ++ deployed_on(r, index, path)
     end)
+  end
+
+  # R15: only the ends of an association have a multiplicity.
+  defp multiplicity(%{"multiplicity" => m, "kind" => kind}, path)
+       when not is_nil(m) and kind not in @associations do
+    [
+      Issue.error(
+        Issue.path(path ++ ["multiplicity"]),
+        ~s(A "#{kind}" relationship has no multiplicity),
+        ~s(Only an "association", "aggregation" or "composition" has a multiplicity at its ends.)
+      )
+    ]
+  end
+
+  defp multiplicity(_relationship, _path), do: []
+
+  # R19: "deployed-on" runs from what runs on a node to the node.
+  defp deployed_on(%{"kind" => "deployed-on"} = r, index, path) do
+    source =
+      if node?(index, r["source"]),
+        do: [
+          Issue.error(
+            Issue.path(path ++ ["source"]),
+            ~s("#{r["source"]}" is a deployment node),
+            ~s(A node goes inside another with "parent". "deployed-on" starts at what runs on a node.)
+          )
+        ],
+        else: []
+
+    target =
+      if Map.has_key?(index.entities, r["target"]) and not node?(index, r["target"]),
+        do: [
+          Issue.error(
+            Issue.path(path ++ ["target"]),
+            ~s("#{r["target"]}" is not a deployment node),
+            ~s(Point "deployed-on" at an entity of kind "deployment-node".)
+          )
+        ],
+        else: []
+
+    source ++ target
+  end
+
+  defp deployed_on(_relationship, _index, _path), do: []
+
+  # ── R16: repositories ───────────────────────────────────────────────────
+
+  defp repositories(doc, _index) do
+    listed = doc["project"]["repositories"]
+
+    duplicates =
+      repeated(ids_at(listed, ["project", "repositories"]), &~s(Duplicate repository "#{&1}"))
+
+    ids = MapSet.new(listed, & &1["id"])
+    repo = fn item, path -> repository(item["repository"], ids, path ++ ["repository"]) end
+    m = doc["model"]
+
+    duplicates ++
+      each(m["entities"], ["model", "entities"], fn e, at ->
+        repo.(e, at) ++ each(e["sourceRefs"], at ++ ["sourceRefs"], repo)
+      end) ++
+      each(m["dataTypes"], ["model", "dataTypes"], fn t, at ->
+        each(t["sourceRefs"], at ++ ["sourceRefs"], repo)
+      end) ++
+      each(doc["walkthroughs"], ["walkthroughs"], fn w, at ->
+        each(w["scenes"], at ++ ["scenes"], fn s, at ->
+          each(s["code"], at ++ ["code"], repo) ++ each(s["proof"], at ++ ["proof"], repo)
+        end)
+      end)
+  end
+
+  defp repository(nil, _ids, _path), do: []
+
+  defp repository(id, ids, path) do
+    cond do
+      MapSet.member?(ids, id) ->
+        []
+
+      MapSet.size(ids) == 0 ->
+        [
+          Issue.error(
+            Issue.path(path),
+            ~s(Unknown repository "#{id}"),
+            ~s(List the repositories in "project.repositories" as { "id", "url" }, and name one by its id.)
+          )
+        ]
+
+      true ->
+        [unknown(path, "repository", id, ids, "repository to project.repositories")]
+    end
   end
 
   defp data_types(doc, index) do
@@ -345,19 +502,221 @@ defmodule Poney.Rules do
 
   defp behavior_rules(%{"kind" => "state-machine"} = b, index, path) do
     states = MapSet.new(b["states"], & &1["id"])
+    by_id = Map.new(b["states"], &{&1["id"], &1})
+
+    top_initials =
+      Enum.count(
+        b["states"],
+        &(&1["kind"] == "initial" and not Map.has_key?(by_id, &1["parent"]))
+      )
 
     data_type(index, b["subject"], path ++ ["subject"]) ++
       entity(index, b["owner"], path ++ ["owner"]) ++
+      enumeration(index, b["enumeration"], path ++ ["enumeration"]) ++
       duplicates(b["states"], path ++ ["states"]) ++
-      exactly_one_initial(
-        b["states"],
-        path ++ ["states"],
-        "A state machine needs exactly one initial state"
+      if(top_initials == 1,
+        do: [],
+        else: [
+          Issue.error(
+            Issue.path(path ++ ["states"]),
+            "A state machine needs exactly one initial state at its top level"
+          )
+        ]
       ) ++
+      each(b["states"], path ++ ["states"], &state_parent(&1, b, by_id, &2)) ++
+      each(b["states"], path ++ ["states"], &choice(&1, b, &2)) ++
       each(b["transitions"], path ++ ["transitions"], fn t, at ->
         ends(t, states, at, "state") ++ entity(index, t["triggeredBy"], at ++ ["triggeredBy"])
       end)
   end
+
+  defp behavior_rules(%{"kind" => "timeline"} = b, index, path) do
+    items = Map.new(b["items"], &{&1["id"], &1})
+
+    duplicates(b["items"], path ++ ["items"]) ++
+      each(b["items"], path ++ ["items"], fn t, at ->
+        entity(index, t["entity"], at ++ ["entity"]) ++
+          item_span(t, at) ++
+          each(t["events"], at ++ ["events"], &event(&1, t, &2)) ++
+          item_parent(t, items, at)
+      end)
+  end
+
+  # A state machine's enumeration is an entity of kind "enumeration" (R15).
+  defp enumeration(index, id, path) do
+    case index.entities[id] do
+      nil ->
+        entity(index, id, path)
+
+      %{"kind" => "enumeration"} ->
+        []
+
+      _ ->
+        [
+          Issue.error(
+            Issue.path(path),
+            ~s("#{id}" is not an enumeration),
+            ~s(Name an entity of kind "enumeration", or remove "enumeration".)
+          )
+        ]
+    end
+  end
+
+  # R9: a state's parent is a composite state of the same machine, no
+  # state is inside itself, and a composite state has one initial state.
+  defp state_parent(s, _machine, _by_id, _path) when not is_map_key(s, "parent"), do: []
+
+  defp state_parent(s, machine, by_id, path) do
+    parent = s["parent"]
+    at = Issue.path(path ++ ["parent"])
+
+    case by_id[parent] do
+      nil ->
+        [
+          Issue.error(
+            at,
+            ~s(Unknown state "#{parent}"),
+            did_you_mean(parent, Map.keys(by_id), "state")
+          )
+        ]
+
+      %{"kind" => kind} when kind != "state" ->
+        [
+          Issue.error(
+            at,
+            ~s("#{parent}" is #{if kind == "initial", do: "an", else: "a"} #{kind} state),
+            ~s(Only a state of kind "state" can hold other states.)
+          )
+        ]
+
+      _ ->
+        inside_itself(s, by_id, at, "states") ++ second_initial(s, machine, path)
+    end
+  end
+
+  defp second_initial(%{"kind" => "initial", "parent" => parent}, machine, path) do
+    if Enum.count(machine["states"], &(&1["kind"] == "initial" and &1["parent"] == parent)) > 1,
+      do: [
+        Issue.error(
+          Issue.path(path),
+          ~s("#{parent}" has more than one initial state),
+          "Keep one initial state inside each composite state."
+        )
+      ],
+      else: []
+  end
+
+  defp second_initial(_state, _machine, _path), do: []
+
+  # An item of a tree that its own parents lead back to. An item that only
+  # leads into a cycle is not in it.
+  defp inside_itself(item, by_id, at, what) do
+    if inside?(item["parent"], item["id"], by_id, []),
+      do: [
+        Issue.error(
+          at,
+          ~s("#{item["id"]}" is inside itself),
+          ~s(Remove one "parent" so the #{what} form a tree.)
+        )
+      ],
+      else: []
+  end
+
+  defp inside?(nil, _id, _by_id, _seen), do: false
+  defp inside?(id, id, _by_id, _seen), do: true
+
+  defp inside?(cursor, id, by_id, seen) do
+    if cursor in seen,
+      do: false,
+      else: inside?(get_in(by_id, [cursor, "parent"]), id, by_id, [cursor | seen])
+  end
+
+  defp choice(%{"kind" => "choice", "id" => id}, machine, path) do
+    if Enum.any?(machine["transitions"], &(&1["from"] == id)),
+      do: [],
+      else: [
+        Issue.error(
+          Issue.path(path),
+          ~s(The choice "#{id}" has no transition out),
+          "Add a transition from it for each guard."
+        )
+      ]
+  end
+
+  defp choice(_state, _machine, _path), do: []
+
+  # R17: an item ends after it starts, and an ongoing item has no end.
+  defp item_span(t, path) do
+    finish = t["end"]
+
+    [
+      (not is_nil(finish) and finish < t["start"]) &&
+        Issue.error(
+          Issue.path(path ++ ["end"]),
+          ~s("#{t["id"]}" ends before it starts),
+          ~s(Make "end" #{number(t["start"])} or more, or remove it for a milestone.)
+        ),
+      (t["ongoing"] == true and not is_nil(finish)) &&
+        Issue.error(
+          Issue.path(path ++ ["ongoing"]),
+          ~s("#{t["id"]}" is ongoing and has an end),
+          ~s(Remove "end" for an item that has not ended, or remove "ongoing".)
+        )
+    ]
+    |> Enum.filter(&is_struct(&1, Issue))
+  end
+
+  # R17: an event is within its item, and a scene comes with its walkthrough.
+  defp event(ev, t, path) do
+    {start, finish} = {t["start"], t["end"]}
+
+    outside =
+      if ev["at"] < start or (not is_nil(finish) and ev["at"] > finish),
+        do: [
+          Issue.error(
+            Issue.path(path ++ ["at"]),
+            ~s(An event of "#{t["id"]}" is outside it),
+            if(is_nil(finish),
+              do: "Give it a time of #{number(start)} or more.",
+              else: "Give it a time from #{number(start)} to #{number(finish)}."
+            )
+          )
+        ],
+        else: []
+
+    scene =
+      if not is_nil(ev["scene"]) and is_nil(ev["walkthrough"]),
+        do: [
+          Issue.error(
+            Issue.path(path ++ ["scene"]),
+            "A scene without its walkthrough",
+            ~s(Name the walkthrough the scene is in, in "walkthrough".)
+          )
+        ],
+        else: []
+
+    outside ++ scene
+  end
+
+  defp item_parent(t, _items, _path) when not is_map_key(t, "parent"), do: []
+
+  defp item_parent(t, items, path) do
+    at = Issue.path(path ++ ["parent"])
+
+    if Map.has_key?(items, t["parent"]),
+      do: inside_itself(t, items, at, "items"),
+      else: [
+        Issue.error(
+          at,
+          ~s(Unknown item "#{t["parent"]}"),
+          did_you_mean(t["parent"], Map.keys(items), "item")
+        )
+      ]
+  end
+
+  # A number as JavaScript writes it: 3.0 is 3.
+  defp number(n) when is_float(n) and n == trunc(n), do: Integer.to_string(trunc(n))
+  defp number(n), do: to_string(n)
 
   defp exactly_one_initial(items, path, message) do
     if Enum.count(items, &(&1["kind"] == "initial")) == 1,
@@ -445,17 +804,65 @@ defmodule Poney.Rules do
   # ── R11: views ──────────────────────────────────────────────────────────
 
   defp views(doc, index) do
-    each(doc["views"], ["views"], fn v, path -> view(v, doc, index, path) end)
+    each(doc["views"], ["views"], fn v, path ->
+      entity(index, v["scope"], path ++ ["scope"]) ++ view(v, doc, index, path)
+    end)
   end
 
   defp view(%{"type" => type} = v, _doc, index, path)
-       when type in ~w(architecture map dependency) do
+       when type in ~w(architecture map dependency class) do
     shown = MapSet.new(v["entities"])
     {key, groups} = groups(v)
 
     each(v["entities"], path ++ ["entities"], &entity(index, &1, &2)) ++
       each(v["relationships"] || [], path ++ ["relationships"], &relationship(index, &1, &2)) ++
-      members(groups, shown, path ++ [key]) ++ collapsed(v, shown, groups, index, path)
+      members(groups, shown, path ++ [key]) ++
+      figure(v, shown, index, path) ++
+      class_members(v, shown, index, path) ++ collapsed(v, shown, groups, index, path)
+  end
+
+  defp view(%{"type" => "timeline"} = v, _doc, index, path),
+    do: behavior_of_kind(index, v["timeline"], "timeline", path ++ ["timeline"])
+
+  defp view(%{"type" => "deployment"} = v, doc, index, path) do
+    projected = deployed(v, doc, index)
+
+    each(v["nodes"], path ++ ["nodes"], fn n, at ->
+      entity(index, n, at) ++
+        if Map.has_key?(index.entities, n) and not node?(index, n),
+          do: [
+            Issue.error(
+              Issue.path(at),
+              ~s("#{n}" is not a deployment node),
+              "List deployment nodes here; what runs on them is shown inside them."
+            )
+          ],
+          else: []
+    end) ++
+      each(v["relationships"] || [], path ++ ["relationships"], &relationship(index, &1, &2)) ++
+      each(v["entities"] || [], path ++ ["entities"], fn e, at ->
+        entity(index, e, at) ++
+          if Map.has_key?(index.entities, e) and not MapSet.member?(projected, e),
+            do: [
+              Issue.error(
+                Issue.path(at),
+                ~s("#{e}" is not deployed on a node of this view),
+                ~s(Add a "deployed-on" relationship from it to one of the view's nodes, or remove it.)
+              )
+            ],
+            else: []
+      end) ++
+      each(v["collapsed"], path ++ ["collapsed"], fn c, at ->
+        if MapSet.member?(projected, c) and node?(index, c),
+          do: [],
+          else: [
+            Issue.error(
+              Issue.path(at),
+              ~s("#{c}" is not a node of this view),
+              "Close only deployment nodes the view shows."
+            )
+          ]
+      end)
   end
 
   defp view(%{"type" => "sequence"} = v, _doc, index, path),
@@ -482,6 +889,164 @@ defmodule Poney.Rules do
   defp groups(%{"type" => "architecture", "groups" => groups}), do: {"groups", groups}
   defp groups(%{"type" => "dependency", "layers" => layers}), do: {"layers", layers}
   defp groups(_map), do: {"groups", []}
+
+  # R18: a map's lanes, frames and details name entities of the map; an
+  # entity is in one lane at most; a frame's entities share a lane; steps
+  # are relationships.
+  defp figure(%{"type" => "map"} = v, shown, index, path) do
+    {lane_issues, lane_of} =
+      for {lane, j} <- Enum.with_index(v["lanes"]),
+          {member, k} <- Enum.with_index(lane["members"]),
+          reduce: {[], %{}} do
+        acc -> lane_member(acc, member, lane["id"], shown, path ++ ["lanes", j, "members", k])
+      end
+
+    duplicate_ids =
+      repeated(
+        ids_at(v["lanes"], path ++ ["lanes"]) ++ ids_at(v["groups"], path ++ ["groups"]),
+        &~s(Duplicate lane or group id "#{&1}")
+      )
+
+    frames =
+      each(v["groups"], path ++ ["groups"], fn g, at ->
+        listed(g["members"], shown, at) ++ one_lane(g, v["lanes"], lane_of, at)
+      end)
+
+    details =
+      for id <- v["details"] |> Map.keys() |> Enum.sort(), not MapSet.member?(shown, id) do
+        Issue.error(Issue.path(path ++ ["details", id]), ~s("#{id}" is not in this view))
+      end
+
+    Enum.reverse(lane_issues) ++
+      duplicate_ids ++
+      frames ++
+      each(v["steps"], path ++ ["steps"], &relationship(index, &1, &2)) ++ details
+  end
+
+  defp figure(_view, _shown, _index, _path), do: []
+
+  # An entity of a lane: one of the view's, and in no other lane.
+  defp lane_member({issues, lane_of}, member, lane, shown, path) do
+    cond do
+      not MapSet.member?(shown, member) ->
+        {[Issue.error(Issue.path(path), ~s("#{member}" is not in this view)) | issues], lane_of}
+
+      Map.has_key?(lane_of, member) ->
+        issue =
+          Issue.error(
+            Issue.path(path),
+            ~s("#{member}" is already in lane "#{lane_of[member]}"),
+            "Put each entity in one lane."
+          )
+
+        {[issue | issues], lane_of}
+
+      true ->
+        {issues, Map.put(lane_of, member, lane)}
+    end
+  end
+
+  # Entities of a frame that the view shows.
+  defp listed(list, shown, path) do
+    for {member, k} <- Enum.with_index(list), not MapSet.member?(shown, member) do
+      Issue.error(Issue.path(path ++ ["members", k]), ~s("#{member}" is not in this view))
+    end
+  end
+
+  defp one_lane(_group, [], _lane_of, _path), do: []
+
+  defp one_lane(g, _lanes, lane_of, path) do
+    if g["members"] |> Enum.map(&Map.get(lane_of, &1, "")) |> Enum.uniq() |> length() > 1,
+      do: [
+        Issue.error(
+          Issue.path(path ++ ["members"]),
+          ~s(The entities of group "#{g["id"]}" are in more than one lane),
+          "Put the entities of one group in one lane, or make two groups."
+        )
+      ],
+      else: []
+  end
+
+  # R11: a class view's members name classes of the view, and the
+  # attributes, operations and literals they have.
+  defp class_members(%{"type" => "class"} = v, shown, index, path) do
+    Enum.flat_map(Enum.sort(v["members"]), fn {id, names} ->
+      at = path ++ ["members", id]
+
+      case {MapSet.member?(shown, id), index.entities[id]} do
+        {false, _} -> [Issue.error(Issue.path(at), ~s("#{id}" is not in this view))]
+        {true, nil} -> []
+        {true, e} -> named_members(e, names, at)
+      end
+    end)
+  end
+
+  defp class_members(_view, _shown, _index, _path), do: []
+
+  defp named_members(e, names, path) do
+    all =
+      Enum.map((e["attributes"] || []) ++ (e["operations"] || []), & &1["name"]) ++
+        (e["literals"] || [])
+
+    hint = fn
+      _name when all == [] -> ~s(Add it to the entity's "attributes", "operations" or "literals".)
+      name -> did_you_mean(name, all, "member")
+    end
+
+    for {n, j} <- Enum.with_index(names), n not in all do
+      Issue.error(
+        Issue.path(path ++ [j]),
+        ~s("#{e["name"]}" has no attribute, operation or literal "#{n}"),
+        hint.(n)
+      )
+    end
+  end
+
+  # What a deployment view shows (§6): its nodes, the nodes inside them
+  # that hold something shown, and what is deployed on them. An entity
+  # deployed on several shown nodes is on the first one.
+  defp deployed(v, doc, index) do
+    children = Enum.group_by(doc["model"]["entities"], & &1["parent"], & &1["id"])
+    nodes = Enum.reduce(v["nodes"], [], &add_node(&1, &2, children, index))
+    shown_nodes = MapSet.new(nodes)
+
+    node_of =
+      Enum.reduce(doc["model"]["relationships"], %{}, fn r, node_of ->
+        if r["kind"] == "deployed-on" and MapSet.member?(shown_nodes, r["target"]) and
+             not node?(index, r["source"]) and not Map.has_key?(node_of, r["source"]),
+           do: Map.put(node_of, r["source"], r["target"]),
+           else: node_of
+      end)
+
+    wanted = v["entities"] && MapSet.new(v["entities"])
+
+    deployed =
+      for {id, _node} <- node_of,
+          Map.has_key?(index.entities, id),
+          is_nil(wanted) or MapSet.member?(wanted, id),
+          do: id
+
+    holders = Enum.map(deployed, &node_of[&1])
+    inner = Map.new(children, fn {parent, ids} -> {parent, Enum.filter(ids, &(&1 in nodes))} end)
+    kept = Enum.filter(nodes, &(&1 in v["nodes"] or holds?(&1, holders, inner, [])))
+
+    MapSet.new(kept ++ deployed)
+  end
+
+  defp add_node(id, nodes, children, index) do
+    if id in nodes or not node?(index, id),
+      do: nodes,
+      else:
+        Enum.reduce(Map.get(children, id, []), nodes ++ [id], &add_node(&1, &2, children, index))
+  end
+
+  # A node holds something shown, itself or in a node inside it. `seen`
+  # stops a containment cycle, which R2 reports.
+  defp holds?(id, holders, inner, seen) do
+    id in holders or
+      (id not in seen and
+         Enum.any?(Map.get(inner, id, []), &holds?(&1, holders, inner, [id | seen])))
+  end
 
   # Groups and layers list only entities that the view shows.
   defp members(groups, shown, path) do
@@ -755,6 +1320,8 @@ defmodule Poney.Rules do
       Enum.map(b["states"], &"state:#{id}:#{&1["id"]}") ++
         Enum.map(b["transitions"], &"transition:#{id}:#{&1["id"]}")
 
+  defp behavior_keys(_id, %{"kind" => "timeline"}), do: []
+
   # ── R12, W1 ─────────────────────────────────────────────────────────────
 
   defp default_view(doc, index) do
@@ -772,10 +1339,11 @@ defmodule Poney.Rules do
   defp styles(doc, _index) do
     styled = doc["presentation"]["kinds"]
 
+    # A kind with a default style takes it.
     doc["model"]["entities"]
     |> Enum.map(& &1["kind"])
     |> Enum.uniq()
-    |> Enum.reject(&Map.has_key?(styled, &1))
+    |> Enum.reject(&(Map.has_key?(styled, &1) or &1 in @styled_by_default))
     |> Enum.map(
       &Issue.warning(
         "presentation.kinds.#{&1}",

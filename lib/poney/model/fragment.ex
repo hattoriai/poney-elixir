@@ -1,6 +1,7 @@
 defmodule Poney.Model.Fragment do
   @moduledoc """
-  A combined fragment of an interaction (`"alt"`, `"opt"`, `"loop"` or `"par"`), with its branches.
+  A combined fragment of an interaction (`"alt"`, `"opt"`, `"loop"`,
+  `"par"`, `"break"` or `"critical"`), with its branches.
   """
 
   use Poney.Struct,

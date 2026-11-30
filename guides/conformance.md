@@ -20,7 +20,7 @@ tagged release of Poney:
 one:
 
 ```sh
-mix poney.spec v0.3.0
+mix poney.spec v0.6.0
 mix test
 ```
 
@@ -41,6 +41,12 @@ quietly. Reading the schema itself, it can:
 
 The tests check it against a full JSON Schema validator (JSV): on hundreds of
 random changes to a real document, both must agree on whether the shape fits.
+
+Two defaults of the specification are not in the schema of Poney v0.6.0:
+`walkthroughs` and a scene's `code` are `[]` when they are missing. The
+schema is made from the reference reader, which does not write out a
+default above a value that it transforms. The library fills in these two
+after the shape check.
 
 ## The other rules
 

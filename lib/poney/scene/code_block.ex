@@ -8,6 +8,7 @@ defmodule Poney.Scene.CodeBlock do
   use Poney.Struct,
     fields: [
       path: :value,
+      repository: :value,
       title: :value,
       hunks: {:list, Poney.Scene.Hunk},
       notes: {:list, Poney.Scene.Note}
@@ -15,6 +16,7 @@ defmodule Poney.Scene.CodeBlock do
 
   @type t :: %__MODULE__{
           path: String.t(),
+          repository: String.t() | nil,
           title: String.t() | nil,
           hunks: [Poney.Scene.Hunk.t()],
           notes: [Poney.Scene.Note.t()]

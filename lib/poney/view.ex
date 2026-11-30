@@ -4,6 +4,10 @@ defmodule Poney.View do
   organized. Each type has its own struct; `type` holds the format's name
   for it.
 
+  Every view also has `scope` (the entity whose inside it shows, as C4
+  names it), `notes` (short paragraphs under the diagram) and `legend`
+  (what each colour means, as `Poney.View.LegendEntry`).
+
   | `type`           | Struct                     |
   |------------------|----------------------------|
   | `"architecture"` | `Poney.View.Architecture`  |
@@ -15,6 +19,9 @@ defmodule Poney.View do
   | `"state"`        | `Poney.View.State`         |
   | `"usecase"`      | `Poney.View.UseCase`       |
   | `"dependency"`   | `Poney.View.Dependency`    |
+  | `"class"`        | `Poney.View.Class`         |
+  | `"timeline"`     | `Poney.View.Timeline`      |
+  | `"deployment"`   | `Poney.View.Deployment`    |
   | `"extension"`    | `Poney.View.Extension`     |
   """
 
@@ -28,6 +35,9 @@ defmodule Poney.View do
           | Poney.View.State.t()
           | Poney.View.UseCase.t()
           | Poney.View.Dependency.t()
+          | Poney.View.Class.t()
+          | Poney.View.Timeline.t()
+          | Poney.View.Deployment.t()
           | Poney.View.Extension.t()
 
   @types %{
@@ -40,6 +50,9 @@ defmodule Poney.View do
     "state" => Poney.View.State,
     "usecase" => Poney.View.UseCase,
     "dependency" => Poney.View.Dependency,
+    "class" => Poney.View.Class,
+    "timeline" => Poney.View.Timeline,
+    "deployment" => Poney.View.Deployment,
     "extension" => Poney.View.Extension
   }
 

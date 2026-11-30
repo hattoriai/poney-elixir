@@ -1,6 +1,8 @@
 defmodule Poney.Model.State do
   @moduledoc """
-  A state of a state machine: `kind` is `"initial"`, `"state"` or `"final"`.
+  A state of a state machine: `kind` is `"initial"`, `"state"`, `"final"`
+  or `"choice"` (UML's choice pseudostate). `parent` names the composite
+  state it is inside.
   """
 
   use Poney.Struct,
@@ -9,7 +11,9 @@ defmodule Poney.Model.State do
       kind: :value,
       name: :value,
       description: :value,
+      parent: :value,
       entry_actions: :value,
+      exit_actions: :value,
       outcome: :value
     ]
 
@@ -18,7 +22,9 @@ defmodule Poney.Model.State do
           kind: String.t(),
           name: String.t(),
           description: String.t() | nil,
+          parent: String.t() | nil,
           entry_actions: [String.t()],
+          exit_actions: [String.t()],
           outcome: String.t()
         }
 end
