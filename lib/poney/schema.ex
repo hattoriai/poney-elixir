@@ -9,7 +9,9 @@ defmodule Poney.Schema do
   # paths, and fills in the defaults: the result is the canonical form's
   # shape.
   #
-  # A union (anyOf) picks its branch the way the format is written: objects
+  # A union (anyOf, or oneOf: the format's oneOf branches never overlap,
+  # since each fixes a different "type" or "kind") picks its branch the way
+  # the format is written: objects
   # by the member every branch fixes ("type" for views and steps, "kind" for
   # behaviors), other values by their JSON type, then by trying each
   # branch. So a view with a wrong field gets that field's error, not
@@ -22,9 +24,9 @@ defmodule Poney.Schema do
   @external_resource @source
   @schema @source |> File.read!() |> JSON.decode!()
 
-  @known ~w(type $ref properties required additionalProperties items enum const anyOf
-            minItems minLength minimum exclusiveMinimum pattern default
-            description title $schema $id definitions)
+  @known ~w(type $ref properties required additionalProperties propertyNames items enum
+            const anyOf oneOf allOf minItems minLength minimum maximum exclusiveMinimum
+            pattern default description title $schema $id definitions)
 
   for {path, keyword} <- Keywords.unknown(@schema, @known) do
     raise CompileError,
@@ -61,6 +63,17 @@ defmodule Poney.Schema do
   defp walk(value, %{"anyOf" => branches}, path),
     do: union(value, Enum.map(branches, &deref/1), path)
 
+  defp walk(value, %{"oneOf" => branches}, path),
+    do: union(value, Enum.map(branches, &deref/1), path)
+
+  # Each schema in turn: the value must fit all of them.
+  defp walk(value, %{"allOf" => schemas}, path) do
+    Enum.reduce(schemas, {value, []}, fn schema, {value, issues} ->
+      {value, found} = walk(value, schema, path)
+      {value, issues ++ found}
+    end)
+  end
+
   defp walk(value, schema, path) do
     case check_type(value, schema["type"]) do
       :ok -> check_value(value, schema, path)
@@ -77,11 +90,24 @@ defmodule Poney.Schema do
     required = Map.get(schema, "required", [])
     extra = map |> Map.keys() |> Enum.reject(&Map.has_key?(properties, &1)) |> Enum.sort()
 
-    {map, []}
+    {map, names(map, schema["propertyNames"], path)}
     |> then(
       &Enum.reduce(properties, &1, fn property, acc -> member(property, acc, required, path) end)
     )
     |> others(extra, Map.get(schema, "additionalProperties", true), path)
+  end
+
+  # The names of an object's members, each checked as a string value.
+  defp names(_map, nil, _path), do: []
+
+  defp names(map, schema, path) do
+    map
+    |> Map.keys()
+    |> Enum.sort()
+    |> Enum.reduce([], fn key, issues ->
+      {_key, found} = walk(key, schema, path ++ [key])
+      found ++ issues
+    end)
   end
 
   # A member the schema names: checked when present; when missing, its
@@ -185,6 +211,9 @@ defmodule Poney.Schema do
 
       {"minimum", min} when is_number(value) and value < min ->
         [Issue.error(at, "Must be #{min} or more")]
+
+      {"maximum", max} when is_number(value) and value > max ->
+        [Issue.error(at, "Must be #{max} or less")]
 
       {"exclusiveMinimum", min} when is_number(value) and value <= min ->
         [Issue.error(at, "Must be more than #{min}")]
@@ -343,9 +372,12 @@ defmodule Poney.Schema do
 
   defp default(%{"default" => default}), do: {:ok, default}
   defp default(%{"$ref" => ref}), do: default(resolve(ref))
+  defp default(%{"allOf" => [schema]}), do: default(schema)
   defp default(_), do: :none
 
+  # The schema a reference names. A lone schema in allOf is that schema.
   defp deref(%{"$ref" => ref}), do: deref(resolve(ref))
+  defp deref(%{"allOf" => [schema]}), do: deref(schema)
   defp deref(schema), do: schema
 
   # A JSON Pointer into this schema: "#/definitions/PoneyDocument/…".

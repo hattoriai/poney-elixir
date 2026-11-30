@@ -11,6 +11,9 @@ defmodule Poney.View.DataFlow do
       description: :value,
       category: :value,
       positions: :value,
+      scope: :value,
+      notes: :value,
+      legend: {:list, Poney.View.LegendEntry},
       ext: :value,
       flows: :value,
       show_control_flow: :value
@@ -23,6 +26,9 @@ defmodule Poney.View.DataFlow do
           description: String.t(),
           category: String.t(),
           positions: %{optional(String.t()) => %{String.t() => number()}},
+          scope: String.t() | nil,
+          notes: [String.t()],
+          legend: [Poney.View.LegendEntry.t()],
           ext: %{optional(String.t()) => term()},
           flows: [String.t()],
           show_control_flow: boolean()

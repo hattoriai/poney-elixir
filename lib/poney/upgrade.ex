@@ -2,7 +2,12 @@ defmodule Poney.Upgrade do
   @moduledoc false
 
   # Brings a document written for an earlier version of the format to the
-  # current one (§11): a reader must open a 0.1.0 document as it is.
+  # current one (§11): a reader must open 0.1.0 and 0.2.0 documents as they
+  # are.
+  #
+  # 0.2.0 → 0.3.0 only adds to the format (class diagrams, native apps,
+  # repositories, figures, timelines, deployment): the version changes, and
+  # nothing else.
   #
   # 0.1.0 → 0.2.0, the names that follow the industry's terms:
   #   * entity kinds "module" → "component" (C4), "queue" → "message-broker",
@@ -21,9 +26,13 @@ defmodule Poney.Upgrade do
   @old_labels %{"module" => {"Module", "Component"}, "queue" => {"Event bus", "Message broker"}}
   @cardinalities %{"one" => "exactly-one", "many" => "zero-or-many"}
 
-  @doc "The document in the current version: unchanged when it is current, or not a 0.1.0 document."
+  @doc "The document in the current version: unchanged when it is current, or not of an earlier version."
   @spec upgrade(term()) :: term()
-  def upgrade(%{"poneyVersion" => "0.1.0"} = doc) do
+  def upgrade(%{"poneyVersion" => "0.1.0"} = doc), do: doc |> to_020() |> upgrade()
+  def upgrade(%{"poneyVersion" => "0.2.0"} = doc), do: Map.put(doc, "poneyVersion", "0.3.0")
+  def upgrade(doc), do: doc
+
+  defp to_020(doc) do
     doc
     |> Map.put("poneyVersion", "0.2.0")
     |> update_model()
@@ -31,8 +40,6 @@ defmodule Poney.Upgrade do
     |> update_views()
     |> rename_deep(nil)
   end
-
-  def upgrade(doc), do: doc
 
   defp update_model(%{"model" => model} = doc) when is_map(model) do
     model =

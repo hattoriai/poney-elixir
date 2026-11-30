@@ -11,6 +11,24 @@ defmodule Poney.Canonical do
 
   alias Poney.Issue
 
+  @doc """
+  Fills in the defaults that the published schema does not give, though
+  the specification does: `walkthroughs` and a scene's `code` are `[]`.
+  The schema is made from the reference implementation, where a default
+  above a value that it transforms (a code block) is not written out.
+  """
+  @spec defaults(map()) :: map()
+  def defaults(doc) do
+    doc
+    |> Map.put_new("walkthroughs", [])
+    |> Map.update!(
+      "walkthroughs",
+      &Enum.map(&1, fn w -> Map.update!(w, "scenes", fn s -> code(s) end) end)
+    )
+  end
+
+  defp code(scenes), do: Enum.map(scenes, &Map.put_new(&1, "code", []))
+
   @doc "Checks the code blocks, which JSON Schema cannot say: diff or excerpt."
   @spec check_code(map()) :: [Issue.t()]
   def check_code(doc) do

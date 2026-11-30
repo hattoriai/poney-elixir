@@ -18,7 +18,7 @@ defmodule Poney do
   Reading a document takes these steps, each from the specification:
 
     1. A document written for an earlier version of the format is upgraded
-       (§11): version 0.1.0 opens as it is.
+       (§11): versions 0.1.0 and 0.2.0 open as they are.
     2. Its shape must match the format's published JSON Schema (§9.1). A
        member that the format does not know is an error.
     3. Code is a diff or an excerpt, not both.
@@ -116,7 +116,7 @@ defmodule Poney do
   @spec to_json(Document.t()) :: map()
   def to_json(%Document{} = document), do: Writer.to_json(document)
 
-  @doc "The version of the format this library reads and writes, such as `\"0.2.0\"`."
+  @doc "The version of the format this library reads and writes, such as `\"0.3.0\"`."
   @spec format_version() :: String.t()
   def format_version, do: Schema.version()
 
@@ -125,6 +125,7 @@ defmodule Poney do
   defp run(input) do
     with {:ok, json} <- decode(input),
          {shaped, []} <- Schema.check(Upgrade.upgrade(json)),
+         shaped = Canonical.defaults(shaped),
          [] <- Canonical.check_code(shaped) do
       canonical = Canonical.canonical(shaped)
       {canonical, Rules.check(canonical)}

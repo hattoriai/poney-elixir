@@ -8,6 +8,7 @@ defmodule Poney.Scene.Proof do
       text: :value,
       source: :value,
       test: :value,
+      repository: :value,
       missing: :value
     ]
 
@@ -15,6 +16,7 @@ defmodule Poney.Scene.Proof do
           text: String.t(),
           source: String.t() | nil,
           test: String.t() | nil,
+          repository: String.t() | nil,
           missing: boolean()
         }
 end

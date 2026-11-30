@@ -1,6 +1,7 @@
 defmodule Poney.View.Group do
   @moduledoc """
-  A group of entities in a view: a zone in an architecture view, a layer in a dependency view.
+  A group of entities in a view: a zone in an architecture view, a layer
+  in a dependency view, a frame with a title around entities in a map.
   """
 
   use Poney.Struct,

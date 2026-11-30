@@ -6,10 +6,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the library follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The Poney format has its own version (`Poney.format_version/0`).
 
-## [Unreleased]
+## [0.2.0] - 2026-11-30
+
+The library reads and writes the Poney format 0.3.0, from the specification
+of Poney v0.6.0.
+
+### Added
+
+- Class diagrams (UML): entity kinds `class` and `enumeration`; an entity's
+  `abstract`, `attributes` (`Poney.Model.Attribute`), `operations`
+  (`Poney.Model.Operation`) and `literals`; relationship kinds `extends`,
+  `association`, `aggregation` and `composition`, with a `multiplicity`
+  (`Poney.Model.Multiplicity`); the view `Poney.View.Class`.
+- Entity kinds `mobile-app` and `desktop-app`.
+- Systems in several repositories: `project.repositories`
+  (`Poney.Project.Repository`), and a `repository` on entities, code blocks
+  and proof.
+- Timelines: the behavior `Poney.Model.Timeline`, with items, events and
+  ticks, and the view `Poney.View.Timeline`.
+- Deployment: entity kind `deployment-node`, relationship kind
+  `deployed-on`, and the view `Poney.View.Deployment`.
+- State machines: composite states (a state's `parent`), `choice` states,
+  `exit_actions`, and a machine's `enumeration`.
+- Sequence fragments `break` and `critical`.
+- Figures in a map: `lanes` (`Poney.View.Lane`), `groups`, `steps`,
+  `details`, and `layout.lines`.
+- Every view has `scope`, `notes` and `legend` (`Poney.View.LegendEntry`).
+- Presentation overrides `badge` and `line`.
+- The rules R15 to R19, and the new parts of R9 and R11.
 
 ### Changed
 
+- `Poney.format_version/0` is `"0.3.0"`. A document of format 0.1.0 or
+  0.2.0 is upgraded when it is read; a 0.2.0 document only changes its
+  version.
+- An entity kind with a default style (every core kind) no longer gets the
+  W1 warning when `presentation.kinds` has no style for it, as in Poney's
+  reference reader. An extension's kind with no style still does.
+- `mix poney.spec` copies the specification from Poney `v0.6.0`.
 - The package description on Hex says the library writes documents too.
 
 ## [0.1.0] - 2026-11-26

@@ -124,9 +124,18 @@ defmodule PoneyTest do
         end)
 
       assert {:ok, doc} = Poney.read(old)
-      assert doc.poney_version == "0.2.0"
+      assert doc.poney_version == "0.3.0"
       assert hd(doc.model.entities).kind == "component"
-      assert Poney.format_version() == "0.2.0"
+      assert Poney.format_version() == "0.3.0"
+    end
+
+    test "opens a 0.2.0 document by changing its version only" do
+      old = Map.put(minimal(), "poneyVersion", "0.2.0")
+
+      assert {:ok, doc} = Poney.read(old)
+      assert doc.poney_version == "0.3.0"
+      assert {:ok, current} = Poney.read(minimal())
+      assert %{doc | poney_version: nil} == %{current | poney_version: nil}
     end
   end
 
@@ -141,10 +150,19 @@ defmodule PoneyTest do
       end
     end
 
+    test "keeps every member of every valid conformance document" do
+      for %{"file" => file, "valid" => true} <- Fixtures.conformance() do
+        json = Fixtures.conformance(file)
+        {:ok, doc} = Poney.read(json)
+        assert {:ok, text} = Poney.write(doc), file
+        assert JSON.decode!(text) == elem(Poney.canonical(json), 1), file
+      end
+    end
+
     test "indents by two spaces, members in the format's order" do
       {:ok, doc} = Poney.read(minimal())
       text = Poney.write!(doc)
-      assert text =~ ~r/\A\{\n  "poneyVersion": "0\.2\.0",\n  "project": \{\n    "id": /
+      assert text =~ ~r/\A\{\n  "poneyVersion": "0\.3\.0",\n  "project": \{\n    "id": /
     end
 
     test "keeps the data of extensions it does not know" do

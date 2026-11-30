@@ -1,6 +1,8 @@
 defmodule Poney.Presentation.Override do
   @moduledoc """
-  A style override for one element.
+  A style override for one element. `badge` is a short tag drawn in the
+  corner of a box, such as "frozen"; `line` (`"solid"`, `"dashed"`,
+  `"dotted"`) is the pattern of one relationship's line.
   """
 
   use Poney.Struct,
@@ -9,7 +11,9 @@ defmodule Poney.Presentation.Override do
       icon: :value,
       width: :value,
       height: :value,
-      emphasis: :value
+      emphasis: :value,
+      badge: :value,
+      line: :value
     ]
 
   @type t :: %__MODULE__{
@@ -17,6 +21,8 @@ defmodule Poney.Presentation.Override do
           icon: String.t() | nil,
           width: number() | nil,
           height: number() | nil,
-          emphasis: boolean() | nil
+          emphasis: boolean() | nil,
+          badge: String.t() | nil,
+          line: String.t() | nil
         }
 end
