@@ -1,10 +1,22 @@
 {
-  "poneyVersion": "0.2.0",
+  "poneyVersion": "0.3.0",
   "project": {
     "id": "kestrel-commerce",
     "name": "Kestrel Commerce",
     "description": "An online store built from small services. Customers browse, fill a cart and check out; the platform reserves stock, takes payment through Paystream, and emails the customer. Operators manage products, stock and fulfilment from the back office.",
     "repository": "github.com/kestrel/commerce",
+    "repositories": [
+      {
+        "id": "commerce",
+        "url": "https://github.com/kestrel/commerce",
+        "description": "The services, the storefront and the back office."
+      },
+      {
+        "id": "mobile",
+        "url": "https://github.com/kestrel/mobile",
+        "description": "The iOS and Android app."
+      }
+    ],
     "defaultView": "architecture"
   },
   "extensions": [
@@ -47,14 +59,36 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "README.md",
-            "repository": "github.com/kestrel/commerce"
+            "path": "README.md"
           }
         ],
         "metadata": {},
         "ext": {
           "ownership": {
             "team": "team-platform"
+          }
+        }
+      },
+      {
+        "id": "mobile-app",
+        "kind": "mobile-app",
+        "name": "Kestrel app",
+        "summary": "The shop on iOS and Android: browse, buy and follow orders.",
+        "parent": "kestrel",
+        "repository": "mobile",
+        "technology": "React Native",
+        "tags": [
+          "customer-facing"
+        ],
+        "sourceRefs": [
+          {
+            "path": "src/App.tsx"
+          }
+        ],
+        "metadata": {},
+        "ext": {
+          "ownership": {
+            "team": "team-web"
           }
         }
       },
@@ -70,8 +104,7 @@
         ],
         "sourceRefs": [
           {
-            "path": "apps/storefront/app/layout.tsx",
-            "repository": "github.com/kestrel/commerce"
+            "path": "apps/storefront/app/layout.tsx"
           }
         ],
         "metadata": {},
@@ -93,8 +126,7 @@
         ],
         "sourceRefs": [
           {
-            "path": "apps/back-office/src/main.tsx",
-            "repository": "github.com/kestrel/commerce"
+            "path": "apps/back-office/src/main.tsx"
           }
         ],
         "metadata": {},
@@ -115,8 +147,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "infra/gateway/envoy.yaml",
-            "repository": "github.com/kestrel/commerce"
+            "path": "infra/gateway/envoy.yaml"
           }
         ],
         "metadata": {},
@@ -139,14 +170,12 @@
         ],
         "sourceRefs": [
           {
-            "path": "services/auth/cmd/auth/main.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/auth/cmd/auth/main.go"
           },
           {
             "path": "services/auth/internal/sessions/service.go",
             "line": 42,
-            "symbol": "CreateSession",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "CreateSession"
           }
         ],
         "metadata": {},
@@ -167,8 +196,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/catalog/src/main/kotlin/CatalogApplication.kt",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/catalog/src/main/kotlin/CatalogApplication.kt"
           }
         ],
         "metadata": {},
@@ -189,8 +217,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/cart/src/server.ts",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/cart/src/server.ts"
           }
         ],
         "metadata": {},
@@ -213,14 +240,12 @@
         ],
         "sourceRefs": [
           {
-            "path": "services/orders/cmd/orders/main.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/cmd/orders/main.go"
           },
           {
             "path": "services/orders/internal/checkout/orchestrator.go",
             "line": 61,
-            "symbol": "Orchestrator.Checkout",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "Orchestrator.Checkout"
           }
         ],
         "metadata": {},
@@ -246,12 +271,10 @@
           {
             "path": "services/payments/internal/authorize.go",
             "line": 28,
-            "symbol": "Authorize",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "Authorize"
           },
           {
-            "path": "services/payments/internal/webhooks/handler.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/payments/internal/webhooks/handler.go"
           }
         ],
         "metadata": {},
@@ -272,8 +295,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/inventory/src/main/kotlin/reservations/ReservationService.kt",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/inventory/src/main/kotlin/reservations/ReservationService.kt"
           }
         ],
         "metadata": {},
@@ -293,8 +315,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/notifications/src/consumers/orders.ts",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/notifications/src/consumers/orders.ts"
           }
         ],
         "metadata": {},
@@ -315,8 +336,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/cmd/retry-window/main.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/cmd/retry-window/main.go"
           }
         ],
         "metadata": {},
@@ -473,8 +493,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/api/handlers.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/api/handlers.go"
           }
         ],
         "metadata": {},
@@ -490,8 +509,7 @@
         "sourceRefs": [
           {
             "path": "services/orders/internal/checkout/orchestrator.go",
-            "line": 61,
-            "repository": "github.com/kestrel/commerce"
+            "line": 61
           }
         ],
         "metadata": {},
@@ -506,8 +524,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/outbox/publisher.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/outbox/publisher.go"
           }
         ],
         "metadata": {},
@@ -524,8 +541,7 @@
           {
             "path": "services/orders/internal/domain/order.go",
             "line": 18,
-            "symbol": "Order",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "Order"
           }
         ],
         "metadata": {},
@@ -540,8 +556,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/pricing/totals.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/pricing/totals.go"
           }
         ],
         "metadata": {},
@@ -558,8 +573,21 @@
           {
             "path": "services/orders/internal/domain/ports.go",
             "line": 9,
-            "symbol": "PaymentGateway",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "PaymentGateway"
+          }
+        ],
+        "operations": [
+          {
+            "name": "Authorize",
+            "parameters": "ctx, order: *Order, method: PaymentMethod",
+            "returns": "Authorization, error",
+            "visibility": "public"
+          },
+          {
+            "name": "Void",
+            "parameters": "ctx, auth: Authorization",
+            "returns": "error",
+            "visibility": "public"
           }
         ],
         "metadata": {},
@@ -576,8 +604,21 @@
           {
             "path": "services/orders/internal/domain/ports.go",
             "line": 21,
-            "symbol": "StockReservations",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "StockReservations"
+          }
+        ],
+        "operations": [
+          {
+            "name": "Reserve",
+            "parameters": "ctx, items: []LineItem",
+            "returns": "ReservationID, error",
+            "visibility": "public"
+          },
+          {
+            "name": "Release",
+            "parameters": "ctx, id: ReservationID",
+            "returns": "error",
+            "visibility": "public"
           }
         ],
         "metadata": {},
@@ -594,8 +635,21 @@
           {
             "path": "services/orders/internal/domain/ports.go",
             "line": 33,
-            "symbol": "OrderRepository",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "OrderRepository"
+          }
+        ],
+        "operations": [
+          {
+            "name": "Get",
+            "parameters": "ctx, id: OrderID",
+            "returns": "*Order, error",
+            "visibility": "public"
+          },
+          {
+            "name": "Save",
+            "parameters": "ctx, order: *Order, events: []Event",
+            "returns": "error",
+            "visibility": "public"
           }
         ],
         "metadata": {},
@@ -610,8 +664,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/adapters/payments/client.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/adapters/payments/client.go"
           }
         ],
         "metadata": {},
@@ -626,8 +679,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/adapters/inventory/client.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/adapters/inventory/client.go"
           }
         ],
         "metadata": {},
@@ -643,8 +695,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/adapters/postgres/orders.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/adapters/postgres/orders.go"
           }
         ],
         "metadata": {},
@@ -658,8 +709,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "libs/money/money.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "libs/money/money.go"
           }
         ],
         "metadata": {},
@@ -673,8 +723,307 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "libs/telemetry/telemetry.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "libs/telemetry/telemetry.go"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "order-class",
+        "kind": "class",
+        "name": "Order",
+        "summary": "The order aggregate: its lines, its status and the rules that change it.",
+        "parent": "order-domain",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "services/orders/internal/domain/order.go",
+            "line": 18,
+            "symbol": "Order"
+          }
+        ],
+        "attributes": [
+          {
+            "name": "ID",
+            "type": "OrderID",
+            "visibility": "public"
+          },
+          {
+            "name": "Status",
+            "type": "Status",
+            "visibility": "public"
+          },
+          {
+            "name": "lines",
+            "type": "[]LineItem",
+            "visibility": "private"
+          },
+          {
+            "name": "attempts",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "operations": [
+          {
+            "name": "Total",
+            "returns": "money.Amount",
+            "visibility": "public"
+          },
+          {
+            "name": "MarkPaid",
+            "parameters": "auth: Authorization",
+            "returns": "error",
+            "visibility": "public"
+          },
+          {
+            "name": "RecordDecline",
+            "parameters": "reason: string",
+            "returns": "error",
+            "visibility": "public"
+          },
+          {
+            "name": "Cancel",
+            "parameters": "reason: string",
+            "returns": "error",
+            "visibility": "public"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "order-status",
+        "kind": "enumeration",
+        "name": "Status",
+        "summary": "The statuses an order can have. The order lifecycle moves an order between them.",
+        "parent": "order-domain",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "services/orders/internal/domain/status.go",
+            "line": 5,
+            "symbol": "Status"
+          }
+        ],
+        "literals": [
+          "Created",
+          "AwaitingPayment",
+          "PaymentFailed",
+          "Paid",
+          "Processing",
+          "Shipped",
+          "Delivered",
+          "Cancelled"
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "line-item-class",
+        "kind": "class",
+        "name": "LineItem",
+        "summary": "One product in an order, with the price at the time of purchase.",
+        "parent": "order-domain",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "services/orders/internal/domain/order.go",
+            "line": 64,
+            "symbol": "LineItem"
+          }
+        ],
+        "attributes": [
+          {
+            "name": "SKU",
+            "type": "string",
+            "visibility": "public"
+          },
+          {
+            "name": "Quantity",
+            "type": "int",
+            "visibility": "public"
+          },
+          {
+            "name": "UnitPrice",
+            "type": "money.Amount",
+            "visibility": "public"
+          }
+        ],
+        "operations": [
+          {
+            "name": "Subtotal",
+            "returns": "money.Amount",
+            "visibility": "public"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "checkout-class",
+        "kind": "class",
+        "name": "Checkout",
+        "summary": "Runs one checkout: reserve stock, authorize payment, save the order.",
+        "parent": "checkout-orchestrator",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "services/orders/internal/checkout/orchestrator.go",
+            "line": 24,
+            "symbol": "Checkout"
+          }
+        ],
+        "attributes": [
+          {
+            "name": "payments",
+            "type": "PaymentGateway",
+            "visibility": "private"
+          },
+          {
+            "name": "stock",
+            "type": "StockReservations",
+            "visibility": "private"
+          },
+          {
+            "name": "orders",
+            "type": "OrderRepository",
+            "visibility": "private"
+          }
+        ],
+        "operations": [
+          {
+            "name": "Run",
+            "parameters": "ctx, cart: Cart",
+            "returns": "*Order, error",
+            "visibility": "public"
+          },
+          {
+            "name": "undo",
+            "parameters": "ctx, steps: []step",
+            "visibility": "private"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "outbox-reader",
+        "kind": "interface",
+        "name": "OutboxReader",
+        "summary": "Reads the events that are not published yet.",
+        "parent": "order-service",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "services/orders/internal/domain/ports.go",
+            "line": 45,
+            "symbol": "OutboxReader"
+          }
+        ],
+        "operations": [
+          {
+            "name": "Unpublished",
+            "parameters": "ctx, limit: int",
+            "returns": "[]Event, error",
+            "visibility": "public"
+          },
+          {
+            "name": "MarkPublished",
+            "parameters": "ctx, ids: []EventID",
+            "returns": "error",
+            "visibility": "public"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "aws",
+        "kind": "deployment-node",
+        "name": "AWS",
+        "summary": "The cloud account that runs the backend.",
+        "technology": "Amazon Web Services",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/terraform/main.tf"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "aws-eu-west-1",
+        "kind": "deployment-node",
+        "name": "eu-west-1",
+        "summary": "The one region Kestrel runs in.",
+        "parent": "aws",
+        "technology": "AWS region · Ireland",
+        "tags": [],
+        "sourceRefs": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "eks",
+        "kind": "deployment-node",
+        "name": "Kubernetes cluster",
+        "summary": "Runs every service as a deployment, three pods each.",
+        "parent": "aws-eu-west-1",
+        "technology": "Amazon EKS",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/k8s"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "rds",
+        "kind": "deployment-node",
+        "name": "Databases",
+        "summary": "One PostgreSQL instance per service that owns data, with a standby in a second zone.",
+        "parent": "aws-eu-west-1",
+        "technology": "Amazon RDS for PostgreSQL",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/terraform/rds.tf"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "elasticache",
+        "kind": "deployment-node",
+        "name": "Cache",
+        "summary": "The Redis cluster for sessions and carts.",
+        "parent": "aws-eu-west-1",
+        "technology": "Amazon ElastiCache",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/terraform/cache.tf"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "vercel",
+        "kind": "deployment-node",
+        "name": "Vercel",
+        "summary": "Serves the storefront close to customers.",
+        "technology": "Edge network",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "apps/storefront/vercel.json"
           }
         ],
         "metadata": {},
@@ -828,6 +1177,27 @@
         "target": "back-office",
         "label": "Manages the store in",
         "protocol": "HTTPS",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "r-customer-mobile",
+        "kind": "uses",
+        "source": "customer",
+        "target": "mobile-app",
+        "label": "Shops on the go",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "r-mobile-gateway",
+        "kind": "calls",
+        "source": "mobile-app",
+        "target": "api-gateway",
+        "label": "Sends API requests",
+        "protocol": "HTTPS · JSON",
         "data": [],
         "metadata": {},
         "ext": {}
@@ -1368,6 +1738,262 @@
         "data": [],
         "metadata": {},
         "ext": {}
+      },
+      {
+        "id": "a-order-status",
+        "kind": "association",
+        "source": "order-class",
+        "target": "order-status",
+        "label": "Has a status",
+        "data": [],
+        "multiplicity": {
+          "target": "1"
+        },
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "c-order-lines",
+        "kind": "composition",
+        "source": "order-class",
+        "target": "line-item-class",
+        "label": "Has lines",
+        "data": [],
+        "multiplicity": {
+          "source": "1",
+          "target": "1..*"
+        },
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "a-checkout-payments",
+        "kind": "association",
+        "source": "checkout-class",
+        "target": "payment-port",
+        "label": "Authorizes with",
+        "data": [],
+        "multiplicity": {
+          "target": "1"
+        },
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "a-checkout-stock",
+        "kind": "association",
+        "source": "checkout-class",
+        "target": "inventory-port",
+        "label": "Reserves with",
+        "data": [],
+        "multiplicity": {
+          "target": "1"
+        },
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "a-checkout-orders",
+        "kind": "association",
+        "source": "checkout-class",
+        "target": "order-repository",
+        "label": "Saves with",
+        "data": [],
+        "multiplicity": {
+          "target": "1"
+        },
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "d-checkout-order",
+        "kind": "depends-on",
+        "source": "checkout-class",
+        "target": "order-class",
+        "label": "Creates",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "e-repo-outbox",
+        "kind": "extends",
+        "source": "order-repository",
+        "target": "outbox-reader",
+        "label": "Embeds",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-storefront",
+        "kind": "deployed-on",
+        "source": "storefront",
+        "target": "vercel",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-api-gateway",
+        "kind": "deployed-on",
+        "source": "api-gateway",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-auth-service",
+        "kind": "deployed-on",
+        "source": "auth-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-catalog-service",
+        "kind": "deployed-on",
+        "source": "catalog-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-cart-service",
+        "kind": "deployed-on",
+        "source": "cart-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-order-service",
+        "kind": "deployed-on",
+        "source": "order-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-payment-service",
+        "kind": "deployed-on",
+        "source": "payment-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-inventory-service",
+        "kind": "deployed-on",
+        "source": "inventory-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-notification-service",
+        "kind": "deployed-on",
+        "source": "notification-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-retry-worker",
+        "kind": "deployed-on",
+        "source": "retry-worker",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-event-bus",
+        "kind": "deployed-on",
+        "source": "event-bus",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-identity-db",
+        "kind": "deployed-on",
+        "source": "identity-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-catalog-db",
+        "kind": "deployed-on",
+        "source": "catalog-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-order-db",
+        "kind": "deployed-on",
+        "source": "order-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-payment-db",
+        "kind": "deployed-on",
+        "source": "payment-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-inventory-db",
+        "kind": "deployed-on",
+        "source": "inventory-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-redis",
+        "kind": "deployed-on",
+        "source": "redis",
+        "target": "elasticache",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
       }
     ],
     "dataTypes": [
@@ -1442,8 +2068,7 @@
         "storedIn": "identity-db",
         "sourceRefs": [
           {
-            "path": "services/auth/migrations/0001_users.sql",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/auth/migrations/0001_users.sql"
           }
         ],
         "ext": {}
@@ -1757,8 +2382,7 @@
         "storedIn": "order-db",
         "sourceRefs": [
           {
-            "path": "services/orders/migrations/0001_orders.sql",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/migrations/0001_orders.sql"
           }
         ],
         "ext": {}
@@ -2391,8 +3015,7 @@
           {
             "path": "services/orders/internal/domain/events.go",
             "line": 12,
-            "symbol": "OrderConfirmed",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "OrderConfirmed"
           }
         ],
         "ext": {}
@@ -3123,13 +3746,26 @@
                     ]
                   },
                   {
-                    "type": "message",
-                    "id": "c13",
-                    "kind": "self",
-                    "from": "order-service",
-                    "to": "order-service",
-                    "label": "Mark paid, write OrderConfirmed to outbox",
-                    "data": []
+                    "type": "fragment",
+                    "id": "c-critical",
+                    "kind": "critical",
+                    "label": "One transaction",
+                    "branches": [
+                      {
+                        "guard": "in one database transaction",
+                        "steps": [
+                          {
+                            "type": "message",
+                            "id": "c13",
+                            "kind": "self",
+                            "from": "order-service",
+                            "to": "order-service",
+                            "label": "Mark paid, write OrderConfirmed to outbox",
+                            "data": []
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "type": "fragment",
@@ -3699,12 +4335,14 @@
         "description": "Stored in orders.status. Only the order domain module changes it, and every change writes an event to the outbox.",
         "subject": "orders",
         "owner": "order-service",
+        "enumeration": "order-status",
         "states": [
           {
             "id": "s-initial",
             "kind": "initial",
             "name": "Start",
             "entryActions": [],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -3716,6 +4354,18 @@
               "Snapshot cart lines",
               "Calculate totals"
             ],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "s-paying",
+            "kind": "state",
+            "name": "Paying",
+            "description": "Stock is held while the customer pays. The order leaves this state paid or cancelled.",
+            "entryActions": [],
+            "exitActions": [
+              "Stop the 30-minute timer"
+            ],
             "outcome": "neutral"
           },
           {
@@ -3723,9 +4373,11 @@
             "kind": "state",
             "name": "Awaiting payment",
             "description": "Stock is held. Waiting for the payment provider.",
+            "parent": "s-paying",
             "entryActions": [
               "Request authorization"
             ],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -3733,9 +4385,11 @@
             "kind": "state",
             "name": "Payment failed",
             "description": "The last attempt was declined. The customer may retry.",
+            "parent": "s-paying",
             "entryActions": [
               "Record decline reason"
             ],
+            "exitActions": [],
             "outcome": "failure"
           },
           {
@@ -3746,6 +4400,7 @@
             "entryActions": [
               "Publish OrderConfirmed"
             ],
+            "exitActions": [],
             "outcome": "success"
           },
           {
@@ -3754,6 +4409,7 @@
             "name": "Processing",
             "description": "The warehouse is picking and packing.",
             "entryActions": [],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -3765,6 +4421,7 @@
               "Capture payment",
               "Send shipping email"
             ],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -3773,6 +4430,7 @@
             "name": "Delivered",
             "description": "The carrier confirmed delivery.",
             "entryActions": [],
+            "exitActions": [],
             "outcome": "success"
           },
           {
@@ -3783,6 +4441,7 @@
             "entryActions": [
               "Release reservations"
             ],
+            "exitActions": [],
             "outcome": "failure"
           }
         ],
@@ -3904,6 +4563,364 @@
             "actions": [
               "Send delivery email"
             ]
+          }
+        ]
+      },
+      {
+        "kind": "state-machine",
+        "id": "refund-lifecycle",
+        "name": "Refund lifecycle",
+        "summary": "From a refund request to money back, or a refusal.",
+        "description": "Small refunds go through at once; larger ones wait for an operator.",
+        "owner": "payment-service",
+        "states": [
+          {
+            "id": "rf-start",
+            "kind": "initial",
+            "name": "Start",
+            "entryActions": [],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-requested",
+            "kind": "state",
+            "name": "Requested",
+            "entryActions": [
+              "Record the reason"
+            ],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-limit",
+            "kind": "choice",
+            "name": "Within the limit?",
+            "entryActions": [],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-review",
+            "kind": "state",
+            "name": "Under review",
+            "description": "An operator checks the order and the reason.",
+            "entryActions": [],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-approved",
+            "kind": "state",
+            "name": "Approved",
+            "entryActions": [
+              "Send the refund to Paystream"
+            ],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-refunded",
+            "kind": "final",
+            "name": "Refunded",
+            "entryActions": [
+              "Email the customer"
+            ],
+            "exitActions": [],
+            "outcome": "success"
+          },
+          {
+            "id": "rf-rejected",
+            "kind": "final",
+            "name": "Rejected",
+            "entryActions": [
+              "Email the reason"
+            ],
+            "exitActions": [],
+            "outcome": "failure"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "rf-t-ask",
+            "from": "rf-start",
+            "to": "rf-requested",
+            "event": "Refund asked",
+            "actions": [],
+            "triggeredBy": "store-operator"
+          },
+          {
+            "id": "rf-t-check",
+            "from": "rf-requested",
+            "to": "rf-limit",
+            "event": "Order checked",
+            "actions": []
+          },
+          {
+            "id": "rf-t-auto",
+            "from": "rf-limit",
+            "to": "rf-approved",
+            "event": "",
+            "guard": "up to $50",
+            "actions": []
+          },
+          {
+            "id": "rf-t-manual",
+            "from": "rf-limit",
+            "to": "rf-review",
+            "event": "",
+            "guard": "else",
+            "actions": []
+          },
+          {
+            "id": "rf-t-approve",
+            "from": "rf-review",
+            "to": "rf-approved",
+            "event": "Operator approves",
+            "actions": [],
+            "triggeredBy": "store-operator"
+          },
+          {
+            "id": "rf-t-reject",
+            "from": "rf-review",
+            "to": "rf-rejected",
+            "event": "Operator rejects",
+            "actions": [],
+            "triggeredBy": "store-operator"
+          },
+          {
+            "id": "rf-t-done",
+            "from": "rf-approved",
+            "to": "rf-refunded",
+            "event": "Paystream confirms",
+            "actions": [],
+            "triggeredBy": "paystream"
+          }
+        ]
+      },
+      {
+        "kind": "timeline",
+        "id": "order-history",
+        "name": "How Order changed",
+        "summary": "The Order class and its operations, change by change. Each dot is a change; a coloured one opens the walkthrough that explains it.",
+        "unit": "changes, in order",
+        "scale": "ordinal",
+        "ticks": [
+          {
+            "at": 1,
+            "label": "!12"
+          },
+          {
+            "at": 2,
+            "label": "!57"
+          },
+          {
+            "at": 3,
+            "label": "!128"
+          }
+        ],
+        "items": [
+          {
+            "id": "h-order",
+            "label": "Order",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "label": "Created",
+                "state": "new"
+              },
+              {
+                "at": 3,
+                "label": "Counts attempts",
+                "state": "changed",
+                "walkthrough": "payment-retry",
+                "scene": "retry"
+              }
+            ],
+            "source": "order.go",
+            "entity": "order-class"
+          },
+          {
+            "id": "h-total",
+            "label": "Total",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-markpaid",
+            "label": "MarkPaid",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-cancel",
+            "label": "Cancel",
+            "start": 2,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 2,
+                "label": "Cancel before picking",
+                "state": "new"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-decline",
+            "label": "Decline",
+            "start": 1,
+            "end": 3,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              },
+              {
+                "at": 3,
+                "label": "Removed",
+                "state": "removed",
+                "walkthrough": "payment-retry",
+                "scene": "lifecycle"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-record",
+            "label": "RecordDecline",
+            "start": 3,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 3,
+                "label": "Payment retry",
+                "state": "new",
+                "walkthrough": "payment-retry",
+                "scene": "retry"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          }
+        ]
+      },
+      {
+        "kind": "timeline",
+        "id": "checkout-trace",
+        "name": "One checkout, traced",
+        "summary": "The spans of one checkout, from the request to the confirmation event.",
+        "unit": "ms",
+        "scale": "linear",
+        "ticks": [],
+        "items": [
+          {
+            "id": "sp-checkout",
+            "label": "POST /checkout",
+            "start": 0,
+            "end": 412,
+            "events": [],
+            "source": "gateway",
+            "entity": "api-gateway"
+          },
+          {
+            "id": "sp-place",
+            "label": "PlaceOrder",
+            "start": 6,
+            "end": 404,
+            "events": [],
+            "parent": "sp-checkout",
+            "source": "order",
+            "entity": "order-service"
+          },
+          {
+            "id": "sp-cart",
+            "label": "GetCart",
+            "start": 10,
+            "end": 38,
+            "events": [],
+            "parent": "sp-place",
+            "source": "order",
+            "entity": "cart-service"
+          },
+          {
+            "id": "sp-reserve",
+            "label": "ReserveStock",
+            "start": 40,
+            "end": 96,
+            "events": [],
+            "parent": "sp-place",
+            "source": "order",
+            "entity": "inventory-service"
+          },
+          {
+            "id": "sp-insert",
+            "label": "INSERT orders",
+            "start": 98,
+            "end": 120,
+            "events": [],
+            "parent": "sp-place",
+            "source": "database",
+            "entity": "order-db"
+          },
+          {
+            "id": "sp-charge",
+            "label": "Charge",
+            "start": 122,
+            "end": 380,
+            "events": [],
+            "parent": "sp-place",
+            "source": "payment",
+            "entity": "payment-service"
+          },
+          {
+            "id": "sp-paystream",
+            "label": "POST /charges",
+            "start": 130,
+            "end": 372,
+            "events": [],
+            "parent": "sp-charge",
+            "source": "payment",
+            "entity": "paystream",
+            "milestone": "The slowest span"
+          },
+          {
+            "id": "sp-confirm",
+            "label": "UPDATE orders",
+            "start": 382,
+            "end": 398,
+            "events": [],
+            "parent": "sp-place",
+            "source": "database",
+            "entity": "order-db"
+          },
+          {
+            "id": "sp-event",
+            "label": "OrderConfirmed",
+            "start": 404,
+            "events": [],
+            "parent": "sp-checkout",
+            "source": "events"
           }
         ]
       }
@@ -4151,7 +5168,9 @@
           "back-office",
           "payment-service"
         ],
-        "behaviors": [],
+        "behaviors": [
+          "refund-lifecycle"
+        ],
         "includes": [],
         "ext": {}
       }
@@ -4164,12 +5183,15 @@
       "description": "Kestrel Commerce as one box: who uses it, and which outside services it depends on.",
       "category": "overview",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "architecture",
       "entities": [
         "customer",
         "store-operator",
         "kestrel",
+        "mobile-app",
         "storefront",
         "back-office",
         "api-gateway",
@@ -4197,6 +5219,7 @@
           "label": "Apps and edge",
           "description": "What people use, and the only way into the platform.",
           "members": [
+            "mobile-app",
             "storefront",
             "back-office",
             "api-gateway"
@@ -4245,12 +5268,16 @@
       "description": "The apps, services and stores inside Kestrel, and how they connect.",
       "category": "overview",
       "positions": {},
+      "scope": "kestrel",
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "architecture",
       "entities": [
         "customer",
         "store-operator",
         "kestrel",
+        "mobile-app",
         "storefront",
         "back-office",
         "api-gateway",
@@ -4278,6 +5305,7 @@
           "label": "Apps and edge",
           "description": "What people use, and the only way into the platform.",
           "members": [
+            "mobile-app",
             "storefront",
             "back-office",
             "api-gateway"
@@ -4324,6 +5352,8 @@
       "description": "The calls made when a customer signs in, including a wrong password and lock-out.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "sequence",
       "interaction": "customer-login"
@@ -4334,6 +5364,8 @@
       "description": "Every call made from “Place order” to the confirmation email.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "sequence",
       "interaction": "checkout"
@@ -4344,6 +5376,8 @@
       "description": "A customer pays with another card after a decline, inside the retry window.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "sequence",
       "interaction": "payment-retry"
@@ -4354,6 +5388,8 @@
       "description": "The services a customer order passes through. Open the order service to see its modules.",
       "category": "overview",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "map",
       "entities": [
@@ -4384,8 +5420,13 @@
       "collapsed": [
         "order-service"
       ],
+      "lanes": [],
+      "groups": [],
+      "steps": [],
+      "details": {},
       "layout": {
-        "direction": "right"
+        "direction": "right",
+        "lines": "curved"
       }
     },
     {
@@ -4394,6 +5435,8 @@
       "description": "The parts of Kestrel that a declined payment touches, and the new retry window worker.",
       "category": "overview",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "map",
       "entities": [
@@ -4424,8 +5467,13 @@
         "api-gateway"
       ],
       "collapsed": [],
+      "lanes": [],
+      "groups": [],
+      "steps": [],
+      "details": {},
       "layout": {
-        "direction": "right"
+        "direction": "right",
+        "lines": "curved"
       }
     },
     {
@@ -4434,6 +5482,8 @@
       "description": "Checkout as a flowchart, with one lane per participant, decisions and retries.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "activity",
       "activity": "checkout-process",
@@ -4445,9 +5495,23 @@
       "description": "The statuses an order moves through and the events that move it.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "state",
       "stateMachine": "order-lifecycle"
+    },
+    {
+      "id": "refund-lifecycle",
+      "title": "Refund lifecycle",
+      "description": "How a refund is approved: at once when it is small, by an operator when it is not.",
+      "category": "behavior",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "state",
+      "stateMachine": "refund-lifecycle"
     },
     {
       "id": "checkout-dataflow",
@@ -4455,6 +5519,8 @@
       "description": "What data moves where when a customer places an order.",
       "category": "data",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "dataflow",
       "flows": [
@@ -4484,6 +5550,8 @@
       "description": "The tables behind accounts, products, orders, payments and stock, grouped by database.",
       "category": "data",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "erd",
       "dataTypes": [
@@ -4507,6 +5575,9 @@
       "description": "The modules inside the order service. Adapters implement the domain’s interfaces, so dependencies point inward.",
       "category": "structure",
       "positions": {},
+      "scope": "order-service",
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "dependency",
       "entities": [
@@ -4581,6 +5652,8 @@
       "description": "Which service needs which at runtime. Solid lines wait for an answer; dashed lines are events.",
       "category": "structure",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "dependency",
       "entities": [
@@ -4678,6 +5751,8 @@
       "description": "Each actor and the things Kestrel lets them do.",
       "category": "use-cases",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "usecase",
       "useCases": [
@@ -4697,11 +5772,186 @@
       ]
     },
     {
+      "id": "order-classes",
+      "title": "Checkout classes",
+      "description": "The classes and interfaces that one checkout uses, inside the order service.",
+      "category": "structure",
+      "positions": {},
+      "scope": "order-service",
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "class",
+      "entities": [
+        "checkout-class",
+        "order-class",
+        "order-status",
+        "line-item-class",
+        "payment-port",
+        "inventory-port",
+        "order-repository",
+        "outbox-reader",
+        "payment-client",
+        "postgres-repository"
+      ],
+      "showMembers": true,
+      "members": {}
+    },
+    {
+      "id": "deployment",
+      "title": "Where checkout runs",
+      "description": "The parts that take an order, and where each one runs: the storefront on Vercel, the rest in one AWS region.",
+      "category": "overview",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "deployment",
+      "nodes": [
+        "vercel",
+        "aws"
+      ],
+      "entities": [
+        "storefront",
+        "api-gateway",
+        "order-service",
+        "payment-service",
+        "inventory-service",
+        "event-bus",
+        "order-db",
+        "payment-db",
+        "inventory-db"
+      ],
+      "collapsed": [],
+      "layout": {
+        "direction": "right",
+        "lines": "orthogonal"
+      }
+    },
+    {
+      "id": "order-history",
+      "title": "How Order changed",
+      "description": "The Order class over its last three merge requests: what each one added, changed or removed.",
+      "category": "structure",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "timeline",
+      "timeline": "order-history",
+      "axis": "merge requests, in order"
+    },
+    {
+      "id": "checkout-trace",
+      "title": "One checkout, traced",
+      "description": "Where the time of one checkout goes. Each bar is a span; a span under another is part of it.",
+      "category": "behavior",
+      "positions": {},
+      "notes": [
+        "Paystream takes most of the time. The order service holds the stock while it waits."
+      ],
+      "legend": [],
+      "ext": {},
+      "type": "timeline",
+      "timeline": "checkout-trace",
+      "axis": "milliseconds from the request"
+    },
+    {
+      "id": "payment-figure",
+      "title": "Who takes part in a payment",
+      "description": "A payment, as a figure: Kestrel on the left, Paystream on the right, and the calls in their order.",
+      "category": "overview",
+      "positions": {},
+      "notes": [
+        "Each line that crosses the boundary is a call over the internet. The key makes a second charge harmless."
+      ],
+      "legend": [
+        {
+          "tone": "lapis",
+          "label": "Decides"
+        },
+        {
+          "tone": "malachite",
+          "label": "Records"
+        }
+      ],
+      "ext": {},
+      "type": "map",
+      "entities": [
+        "order-service",
+        "payment-service",
+        "payment-db",
+        "paystream"
+      ],
+      "relationships": [
+        "r-order-payment",
+        "r-payment-paymentdb",
+        "r-payment-paystream",
+        "r-paystream-payment"
+      ],
+      "passThrough": [],
+      "collapsed": [],
+      "lanes": [
+        {
+          "id": "kestrel",
+          "label": "Asks, and records",
+          "description": "Kestrel",
+          "members": [
+            "order-service",
+            "payment-service",
+            "payment-db"
+          ],
+          "boundary": "the internet"
+        },
+        {
+          "id": "provider",
+          "label": "Moves the money",
+          "description": "Paystream",
+          "members": [
+            "paystream"
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "payments",
+          "label": "Payments",
+          "description": "one team",
+          "members": [
+            "payment-service",
+            "payment-db"
+          ]
+        }
+      ],
+      "steps": [
+        "r-order-payment",
+        "r-payment-paystream",
+        "r-paystream-payment",
+        "r-payment-paymentdb"
+      ],
+      "details": {
+        "payment-service": [
+          "one attempt for each charge",
+          "retries with the same key"
+        ],
+        "paystream": [
+          "charges the card",
+          "calls back with the result"
+        ]
+      },
+      "layout": {
+        "direction": "right",
+        "lines": "orthogonal"
+      }
+    },
+    {
       "id": "team-map",
       "title": "Team map",
       "description": "Every team, what it owns, and how to reach it. Drawn by the ownership extension.",
       "category": "ownership",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "extension",
       "extension": "ownership/team-map",
@@ -4733,6 +5983,8 @@
       "description": "",
       "category": "walkthrough",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "map",
       "entities": [
@@ -4749,10 +6001,45 @@
       ],
       "passThrough": [],
       "collapsed": [],
+      "lanes": [],
+      "groups": [],
+      "steps": [],
+      "details": {},
       "layout": {
-        "direction": "right"
+        "direction": "right",
+        "lines": "curved"
       },
       "id": "kestrel-tour.t-inside"
+    },
+    {
+      "title": "Checkout and its ports",
+      "description": "",
+      "category": "walkthrough",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "class",
+      "entities": [
+        "checkout-class",
+        "order-class",
+        "line-item-class",
+        "payment-port",
+        "inventory-port",
+        "order-repository",
+        "payment-client"
+      ],
+      "showMembers": true,
+      "members": {
+        "order-class": [
+          "ID",
+          "Status",
+          "lines",
+          "Total",
+          "MarkPaid"
+        ]
+      },
+      "id": "kestrel-tour.t-classes"
     }
   ],
   "walkthroughs": [
@@ -5962,6 +7249,37 @@
           "trace": [],
           "effects": [],
           "badges": []
+        },
+        {
+          "id": "t-classes",
+          "title": "Checkout holds three interfaces, not three clients",
+          "text": "`Checkout` keeps one field per port. In production each port is a gRPC or Postgres adapter; in tests it is a fake. An `Order` owns its lines: they are saved and loaded with it.",
+          "risk": "routine",
+          "view": "kestrel-tour.t-classes",
+          "focus": [
+            "entity:checkout-class",
+            "relationship:a-checkout-payments",
+            "relationship:a-checkout-stock",
+            "relationship:a-checkout-orders"
+          ],
+          "callouts": [
+            {
+              "target": "entity:checkout-class",
+              "text": "Only interfaces here: nothing in `Checkout` knows about gRPC or SQL."
+            },
+            {
+              "target": "relationship:a-checkout-payments",
+              "text": "The payment client implements this port; a test passes a fake."
+            }
+          ],
+          "cases": [],
+          "proof": [],
+          "question": "Where would you add a second payment provider?",
+          "questions": [],
+          "code": [],
+          "trace": [],
+          "effects": [],
+          "badges": []
         }
       ]
     }
@@ -6127,6 +7445,19 @@
         "icon": "user-cog"
       }
     },
-    "views": {}
+    "views": {
+      "payment-figure": {
+        "payment-service": {
+          "tone": "lapis",
+          "badge": "decides"
+        },
+        "payment-db": {
+          "tone": "malachite"
+        },
+        "r-paystream-payment": {
+          "line": "dashed"
+        }
+      }
+    }
   }
 }

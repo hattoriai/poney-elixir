@@ -12,7 +12,7 @@
       "file": "valid/sequence-with-fragments.poney",
       "valid": true,
       "rule": "\u00a75.6.1, \u00a76.2",
-      "description": "Nested fragments; message ids unique within the interaction."
+      "description": "Nested fragments, with break and critical; message ids unique within the interaction."
     },
     {
       "file": "valid/unknown-optional-extension.poney",
@@ -91,6 +91,26 @@
       ]
     },
     {
+      "file": "valid/state-machine-composite.poney",
+      "valid": true,
+      "rule": "\u00a75.6.3",
+      "description": "A composite state with its own initial state and exit actions, a choice whose transitions have only guards, and transitions into and out of the composite state."
+    },
+    {
+      "file": "invalid/state-machine-composite-errors.poney",
+      "valid": false,
+      "rule": "R9",
+      "description": "Two initial states inside one composite state, a containment cycle, a state inside a final state, and a choice with no transition out.",
+      "errorPaths": [
+        "model.behaviors.0.states.2",
+        "model.behaviors.0.states.8",
+        "model.behaviors.0.states.9.parent",
+        "model.behaviors.0.states.10.parent",
+        "model.behaviors.0.states.11.parent",
+        "model.behaviors.0.states.12"
+      ]
+    },
+    {
       "file": "invalid/unknown-required-extension.poney",
       "valid": false,
       "rule": "\u00a78.4",
@@ -134,6 +154,146 @@
       "errorPaths": [
         "project.colour",
         "model.entities.0.colour"
+      ]
+    },
+    {
+      "file": "valid/class-diagram.poney",
+      "valid": true,
+      "rule": "\u00a75.1, \u00a75.2, \u00a76",
+      "description": "A class diagram: classes and an interface with attributes and operations, an enumeration that a state machine names, an abstract class, UML relationships with multiplicity, and a view that chooses the members of one class."
+    },
+    {
+      "file": "invalid/members-on-a-service.poney",
+      "valid": false,
+      "rule": "R15",
+      "description": "Only a class, an interface or an enumeration has attributes and operations; only a class is abstract; only an enumeration has literals; a state machine's enumeration is an enumeration.",
+      "errorPaths": [
+        "model.entities.0.operations",
+        "model.entities.1.abstract",
+        "model.entities.1.literals",
+        "model.behaviors.0.enumeration"
+      ]
+    },
+    {
+      "file": "invalid/multiplicity-on-a-call.poney",
+      "valid": false,
+      "rule": "R15",
+      "description": "Only an association, an aggregation or a composition has a multiplicity.",
+      "errorPaths": [
+        "model.relationships.0.multiplicity"
+      ]
+    },
+    {
+      "file": "invalid/class-view-unknown-member.poney",
+      "valid": false,
+      "rule": "R11",
+      "description": "A class view chooses a member that the class does not have.",
+      "errorPaths": [
+        "views.0.members.order.1"
+      ]
+    },
+    {
+      "file": "valid/system-in-repositories.poney",
+      "valid": true,
+      "rule": "\u00a73.2, \u00a75.1, \u00a76",
+      "description": "A system whose code is in two repositories: a mobile app, a desktop app and a service, with a view of the system's inside (its scope)."
+    },
+    {
+      "file": "invalid/unknown-repository.poney",
+      "valid": false,
+      "rule": "R16",
+      "description": "An entity and a source reference name repositories that project.repositories does not list.",
+      "errorPaths": [
+        "model.entities.1.repository",
+        "model.entities.3.sourceRefs.0.repository"
+      ]
+    },
+    {
+      "file": "invalid/scope-not-an-entity.poney",
+      "valid": false,
+      "rule": "R11",
+      "description": "A view's scope names an entity that does not exist.",
+      "errorPaths": [
+        "views.1.scope"
+      ]
+    },
+    {
+      "file": "valid/map-figure.poney",
+      "valid": true,
+      "description": "A map drawn as a figure: lanes with a boundary, a frame, numbered steps, lines in a box, orthogonal lines, notes, a legend, and a badge, a tone and a line pattern in the presentation."
+    },
+    {
+      "file": "valid/timeline.poney",
+      "valid": true,
+      "description": "A trace as a timeline: nested spans, sources, an entity and a milestone."
+    },
+    {
+      "file": "invalid/timeline-bad-items.poney",
+      "valid": false,
+      "rule": "R17",
+      "description": "A timeline item names a parent that is not in the timeline, and another item ends before it starts.",
+      "errorPaths": [
+        "model.behaviors.0.items.1.parent",
+        "model.behaviors.0.items.2.end"
+      ]
+    },
+    {
+      "file": "invalid/timeline-parent-cycle.poney",
+      "valid": false,
+      "rule": "R17",
+      "description": "Two timeline items are each inside the other.",
+      "errorPaths": [
+        "model.behaviors.0.items.0.parent",
+        "model.behaviors.0.items.2.parent"
+      ]
+    },
+    {
+      "file": "valid/timeline-history.poney",
+      "valid": true,
+      "rule": "\u00a75.6.4",
+      "description": "The history of a class as a timeline: an ordinal scale with ticks, ongoing items, and events that link to a change walkthrough and one of its scenes."
+    },
+    {
+      "file": "invalid/timeline-history-errors.poney",
+      "valid": false,
+      "rule": "R17",
+      "description": "An ongoing item with an end, an event before its item starts, and an event that names a scene without its walkthrough. (A link to a walkthrough or scene the document does not have is only a warning.)",
+      "errorPaths": [
+        "model.behaviors.0.items.0.ongoing",
+        "model.behaviors.0.items.1.events.1.at",
+        "model.behaviors.0.items.2.events.1.scene"
+      ]
+    },
+    {
+      "file": "invalid/map-lanes-and-steps.poney",
+      "valid": false,
+      "rule": "R18",
+      "description": "An entity is in two lanes, a group spans two lanes, a step names no relationship, and details name an entity that is not in the map.",
+      "errorPaths": [
+        "views.0.lanes.1.members.1",
+        "views.0.groups.0.members",
+        "views.0.steps.0",
+        "views.0.details.cache"
+      ]
+    },
+    {
+      "file": "valid/deployment.poney",
+      "valid": true,
+      "rule": "\u00a75.1, \u00a75.2, \u00a76",
+      "description": "Deployment nodes nested in a cloud node, parts deployed on them, and a deployment view that lists the top nodes."
+    },
+    {
+      "file": "invalid/deployment-errors.poney",
+      "valid": false,
+      "rule": "R19",
+      "description": "A deployment node inside a service; a deployed-on relationship from a node, and one to a service; a deployment view that lists a service as a node, shows a part that runs on none of its nodes, and closes a node it does not show.",
+      "errorPaths": [
+        "model.entities.8.parent",
+        "model.relationships.6.source",
+        "model.relationships.7.target",
+        "views.1.nodes.1",
+        "views.1.entities.0",
+        "views.1.collapsed.0"
       ]
     }
   ]
