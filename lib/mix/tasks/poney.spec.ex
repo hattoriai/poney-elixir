@@ -24,7 +24,7 @@ defmodule Mix.Tasks.Poney.Spec do
   use Mix.Task
 
   @repository "hattoriai/poney"
-  @examples ~w(kestrel-commerce.poney tour.poney walkthrough.poney)
+  @examples ~w(kestrel-commerce.poney kestrel-gift-cards.poney tour.poney walkthrough.poney)
 
   @impl Mix.Task
   def run(args) do

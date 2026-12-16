@@ -2,8 +2,11 @@ defmodule Poney.Upgrade do
   @moduledoc false
 
   # Brings a document written for an earlier version of the format to the
-  # current one (§11): a reader must open 0.1.0 and 0.2.0 documents as they
-  # are.
+  # current one (§11): a reader must open 0.1.0, 0.2.0 and 0.3.0 documents
+  # as they are.
+  #
+  # 0.3.0 → 0.4.0 only adds to the format (design walkthroughs): the version
+  # changes, and nothing else.
   #
   # 0.2.0 → 0.3.0 only adds to the format (class diagrams, native apps,
   # repositories, figures, timelines, deployment): the version changes, and
@@ -29,7 +32,11 @@ defmodule Poney.Upgrade do
   @doc "The document in the current version: unchanged when it is current, or not of an earlier version."
   @spec upgrade(term()) :: term()
   def upgrade(%{"poneyVersion" => "0.1.0"} = doc), do: doc |> to_020() |> upgrade()
-  def upgrade(%{"poneyVersion" => "0.2.0"} = doc), do: Map.put(doc, "poneyVersion", "0.3.0")
+
+  def upgrade(%{"poneyVersion" => "0.2.0"} = doc),
+    do: doc |> Map.put("poneyVersion", "0.3.0") |> upgrade()
+
+  def upgrade(%{"poneyVersion" => "0.3.0"} = doc), do: Map.put(doc, "poneyVersion", "0.4.0")
   def upgrade(doc), do: doc
 
   defp to_020(doc) do

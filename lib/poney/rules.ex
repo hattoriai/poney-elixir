@@ -1105,10 +1105,12 @@ defmodule Poney.Rules do
   # ── R13, R14: walkthroughs ──────────────────────────────────────────────
 
   defp walkthroughs(doc, index) do
-    each(doc["walkthroughs"], ["walkthroughs"], fn w, path -> walkthrough(w, index, path) end)
+    each(doc["walkthroughs"], ["walkthroughs"], fn w, path ->
+      walkthrough(w, doc["walkthroughs"], index, path)
+    end)
   end
 
-  defp walkthrough(w, index, path) do
+  defp walkthrough(w, all, index, path) do
     removed = w["removed"]
     gone_entities = MapSet.new(removed["entities"], & &1["id"])
 
@@ -1127,6 +1129,9 @@ defmodule Poney.Rules do
     removed_rules(removed, index, gone_entities, path ++ ["removed"]) ++
       story(w, path) ++
       tour_marks(w, path) ++
+      new_system(w, path) ++
+      options(w, index, path) ++
+      builds_design(w, all, path) ++
       view_ref(w["overview"], index, path ++ ["overview"]) ++
       each(w["marks"], path ++ ["marks"], fn m, at ->
         known.(m["ref"], at ++ ["ref"]) ++ mark_state(m, gone, at)
@@ -1182,17 +1187,116 @@ defmodule Poney.Rules do
     end
   end
 
-  defp story(%{"kind" => "change", "story" => story}, path) do
-    for side <- ["before", "after"], is_nil(story[side]) or story[side] == "" do
-      Issue.error(
-        Issue.path(path ++ ["story", side]),
-        ~s(A change walkthrough needs "story.#{side}"),
-        ~s(Say in one line how it is #{side} the change, or set "kind": "tour" for a tour of code as it is.)
-      )
+  # R14: a change, and a design with a base, say how it is before and after.
+  defp story(%{"kind" => kind, "story" => story} = w, path)
+       when kind == "change" or kind == "design" do
+    if new_system?(w) do
+      []
+    else
+      for side <- ["before", "after"], is_nil(story[side]) or story[side] == "" do
+        Issue.error(
+          Issue.path(path ++ ["story", side]),
+          ~s(A #{kind} walkthrough needs "story.#{side}"),
+          story_hint(kind, side)
+        )
+      end
     end
   end
 
   defp story(_walkthrough, _path), do: []
+
+  defp story_hint("change", side),
+    do:
+      ~s(Say in one line how it is #{side} the change, or set "kind": "tour" for a tour of code as it is.)
+
+  defp story_hint("design", side), do: "Say in one line how the system is #{side} the design."
+
+  # A design with no base describes a new system.
+  defp new_system?(w), do: w["kind"] == "design" and is_nil((w["source"] || %{})["base"])
+
+  @new_system_hint ~s(A design with no "source.base" is a new system, where everything is new. To change a system that exists, give the commit it starts from in "source.base".)
+
+  # R14: in a new system everything is new, so there are no marks and nothing is removed.
+  defp new_system(w, path) do
+    if new_system?(w) do
+      marks =
+        each(w["marks"], path ++ ["marks"], fn _, at ->
+          [Issue.error(Issue.path(at), "A design of a new system has no marks", @new_system_hint)]
+        end)
+
+      removed =
+        for k <- ["entities", "relationships", "transitions"],
+            {_, j} <- Enum.with_index(w["removed"][k]) do
+          Issue.error(
+            Issue.path(path ++ ["removed", k, j]),
+            "A design of a new system removes nothing",
+            @new_system_hint
+          )
+        end
+
+      marks ++ removed
+    else
+      []
+    end
+  end
+
+  # R14: only a design has options, and an option's view is in the document.
+  defp options(w, index, path) do
+    each(w["options"], path ++ ["options"], fn o, at ->
+      kind =
+        if w["kind"] == "design",
+          do: [],
+          else: [
+            Issue.error(
+              Issue.path(at),
+              "A #{w["kind"]} has no options",
+              ~s(Options are what a design considered and did not choose. Set "kind": "design", or remove them.)
+            )
+          ]
+
+      kind ++ view_ref(o["view"], index, at ++ ["view"])
+    end)
+  end
+
+  # R14: only a change names the design it builds; in this document, it is a design.
+  defp builds_design(%{"source" => %{"design" => design}} = w, all, path)
+       when is_binary(design) do
+    at = Issue.path(path ++ ["source", "design"])
+
+    cond do
+      w["kind"] != "change" ->
+        [
+          Issue.error(
+            at,
+            "A #{w["kind"]} does not build a design",
+            "Only a change names the design it builds."
+          )
+        ]
+
+      String.contains?(design, "#") ->
+        []
+
+      true ->
+        case Enum.find(all, &(&1["id"] == design)) do
+          nil ->
+            [
+              Issue.error(
+                at,
+                ~s(Unknown walkthrough "#{design}"),
+                ~s(Name a design in this document by its id, or one in another document as "<file>#<id>".)
+              )
+            ]
+
+          %{"kind" => "design"} ->
+            []
+
+          %{"kind" => other} ->
+            [Issue.error(at, ~s("#{design}" is a #{other}, not a design))]
+        end
+    end
+  end
+
+  defp builds_design(_walkthrough, _all, _path), do: []
 
   defp tour_marks(%{"kind" => "tour", "marks" => marks}, path) do
     each(marks, path ++ ["marks"], fn _, at ->
@@ -1257,21 +1361,24 @@ defmodule Poney.Rules do
       each(s["badges"], path ++ ["badges"], &known.(&1["target"], &2 ++ ["target"]))
   end
 
-  # A tour shows code as it is: only unchanged lines.
-  defp tour_code(s, %{"kind" => "tour"}, path) do
+  # A tour shows code as it is, and a design has no diff yet: only unchanged lines.
+  defp tour_code(s, %{"kind" => kind}, path) when kind in ["tour", "design"] do
     for {c, k} <- Enum.with_index(s["code"]),
         {h, i} <- Enum.with_index(c["hunks"]),
         {l, j} <- Enum.with_index(h["lines"]),
         l["kind"] != "ctx" do
       Issue.error(
         Issue.path(path ++ ["code", k, "hunks", i, "lines", j, "kind"]),
-        ~s(A tour shows code as it is, but this line is "#{l["kind"]}"),
+        code_message(kind, l["kind"]),
         ~s(Show an excerpt with "start" and "text", or use "ctx" lines.)
       )
     end
   end
 
   defp tour_code(_scene, _walkthrough, _path), do: []
+
+  defp code_message("tour", line), do: ~s(A tour shows code as it is, but this line is "#{line}")
+  defp code_message("design", line), do: ~s(A design has no diff yet, but this line is "#{line}")
 
   defp known_ref(key, path, index, gone) do
     case Ref.parse(key) do
