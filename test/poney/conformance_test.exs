@@ -30,7 +30,7 @@ defmodule Poney.ConformanceTest do
     end
   end
 
-  for name <- ~w(kestrel-commerce tour walkthrough) do
+  for name <- ~w(kestrel-commerce kestrel-gift-cards tour walkthrough) do
     test "reads the published example #{name}" do
       doc = Fixtures.example(unquote(name))
       assert {:ok, %Poney.Document{}} = Poney.read(doc)

@@ -33,7 +33,7 @@ It draws nothing. Poney's JavaScript packages draw the diagrams; the
 You need Elixir 1.18+. The library has no run-time dependencies.
 
 ```elixir
-{:poney, "~> 0.2"}
+{:poney, "~> 0.3"}
 ```
 
 ## Read a document
@@ -102,8 +102,8 @@ extensions this library does not know too.
 
 Reading a document takes the specification's steps, in order:
 
-1. A document for format 0.1.0 or 0.2.0 is upgraded to the current version,
-   0.3.0.
+1. A document for format 0.1.0, 0.2.0 or 0.3.0 is upgraded to the current
+   version, 0.4.0.
 2. Its shape must match the format's published JSON Schema. A member the
    format does not know is an error.
 3. Code in a scene is a diff or an excerpt, not both.

@@ -116,7 +116,7 @@ defmodule Poney do
   @spec to_json(Document.t()) :: map()
   def to_json(%Document{} = document), do: Writer.to_json(document)
 
-  @doc "The version of the format this library reads and writes, such as `\"0.3.0\"`."
+  @doc "The version of the format this library reads and writes, such as `\"0.4.0\"`."
   @spec format_version() :: String.t()
   def format_version, do: Schema.version()
 

@@ -6,6 +6,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the library follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The Poney format has its own version (`Poney.format_version/0`).
 
+## [0.3.0] - 2026-12-16
+
+The library reads and writes the Poney format 0.4.0, from the specification
+of Poney v0.7.0.
+
+### Added
+
+- Design walkthroughs: walkthrough kind `design`, which explains a change
+  before its code exists. A design lists the `options` it considered and did
+  not choose (`Poney.Walkthrough.Option`).
+- A change names the design it builds in `source.design`: the id of a
+  walkthrough in the same document, or `"<file>#<id>"`.
+- The new parts of rule R14: a design with a base (`source.base`) has
+  `story.before` and `story.after`; a design with no base (a new system) has
+  no marks and removes nothing; a design's code has no diff; only a design
+  has options, and an option's view exists; only a change names a design, and
+  a design in the same document is a design.
+- The example `kestrel-gift-cards.poney` is in the tests.
+
+### Changed
+
+- `Poney.format_version/0` is `"0.4.0"`. A document of format 0.3.0 is
+  upgraded when it is read by changing its version only.
+- `mix poney.spec` copies the specification from Poney `v0.7.0`, and the
+  example `kestrel-gift-cards.poney` too.
+
 ## [0.2.0] - 2026-11-30
 
 The library reads and writes the Poney format 0.3.0, from the specification

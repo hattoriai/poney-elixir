@@ -124,24 +124,26 @@ defmodule PoneyTest do
         end)
 
       assert {:ok, doc} = Poney.read(old)
-      assert doc.poney_version == "0.3.0"
+      assert doc.poney_version == "0.4.0"
       assert hd(doc.model.entities).kind == "component"
-      assert Poney.format_version() == "0.3.0"
+      assert Poney.format_version() == "0.4.0"
     end
 
-    test "opens a 0.2.0 document by changing its version only" do
-      old = Map.put(minimal(), "poneyVersion", "0.2.0")
+    for version <- ["0.2.0", "0.3.0"] do
+      test "opens a #{version} document by changing its version only" do
+        old = Map.put(minimal(), "poneyVersion", unquote(version))
 
-      assert {:ok, doc} = Poney.read(old)
-      assert doc.poney_version == "0.3.0"
-      assert {:ok, current} = Poney.read(minimal())
-      assert %{doc | poney_version: nil} == %{current | poney_version: nil}
+        assert {:ok, doc} = Poney.read(old)
+        assert doc.poney_version == "0.4.0"
+        assert {:ok, current} = Poney.read(minimal())
+        assert %{doc | poney_version: nil} == %{current | poney_version: nil}
+      end
     end
   end
 
   describe "write/1" do
     test "writes what it read, and reads it back the same" do
-      for name <- ~w(kestrel-commerce tour walkthrough) do
+      for name <- ~w(kestrel-commerce kestrel-gift-cards tour walkthrough) do
         {:ok, doc} = Poney.read(Fixtures.example(name))
         assert {:ok, text} = Poney.write(doc)
         assert String.ends_with?(text, "}\n")
@@ -162,7 +164,7 @@ defmodule PoneyTest do
     test "indents by two spaces, members in the format's order" do
       {:ok, doc} = Poney.read(minimal())
       text = Poney.write!(doc)
-      assert text =~ ~r/\A\{\n  "poneyVersion": "0\.3\.0",\n  "project": \{\n    "id": /
+      assert text =~ ~r/\A\{\n  "poneyVersion": "0\.4\.0",\n  "project": \{\n    "id": /
     end
 
     test "keeps the data of extensions it does not know" do
