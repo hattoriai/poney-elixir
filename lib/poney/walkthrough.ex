@@ -3,9 +3,13 @@ defmodule Poney.Walkthrough do
   A walkthrough (§5.8): a story that explains one change (`kind: "change"`),
   a tour of code as it is (`kind: "tour"`), or a design for a change before
   its code exists (`kind: "design"`). Its scenes come in reading order.
-  `marks` say what the change adds, changes or removes; `removed` holds the
-  elements the change removes, to draw them as they were. A design lists the
-  `options` it considered and did not choose.
+
+  A change has two models: the document's model is the system after the
+  change, and `before` is the system before it. What the change adds,
+  changes or removes follows from the two; `marks` add notes. A design with
+  a base (`source.base`) has `before` too; a tour and a design of a new
+  system have none. A design lists the `options` it considered and did not
+  choose.
   """
 
   use Poney.Struct,
@@ -20,7 +24,7 @@ defmodule Poney.Walkthrough do
       verdict: Poney.Walkthrough.Verdict,
       marks: {:list, Poney.Walkthrough.Mark},
       options: {:list, Poney.Walkthrough.Option},
-      removed: Poney.Walkthrough.Removed,
+      before: Poney.Model,
       scenes: {:list, Poney.Scene}
     ]
 
@@ -35,7 +39,7 @@ defmodule Poney.Walkthrough do
           verdict: Poney.Walkthrough.Verdict.t() | nil,
           marks: [Poney.Walkthrough.Mark.t()],
           options: [Poney.Walkthrough.Option.t()],
-          removed: Poney.Walkthrough.Removed.t(),
+          before: Poney.Model.t() | nil,
           scenes: [Poney.Scene.t()]
         }
 end
