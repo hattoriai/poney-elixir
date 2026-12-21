@@ -1,14 +1,20 @@
 # Walkthroughs
 
-A walkthrough explains software as a story in scenes. There are two kinds:
+A walkthrough explains software as a story in scenes. There are three
+kinds:
 
 - **A change** (`kind: "change"`) explains one change, such as a pull
   request: what changes for a person (`story.before` and `story.after`), a
-  verdict, then the scenes. Its `marks` say which elements the change adds,
-  changes or removes. The model describes the system *after* the change;
-  `removed` holds what the change removes, so it can be drawn as it was.
+  verdict, then the scenes. It has two models: the document's model is the
+  system *after* the change, and the walkthrough's `before` is the system
+  *before* it, a `Poney.Model` of its own. An element that the change keeps
+  has the same id in both. What the change adds, changes or removes follows
+  from the two models; `marks` are optional, and add a note to an element.
 - **A tour** (`kind: "tour"`) explains code as it is, to someone new to it.
-  It has no marks, and its code is only unchanged lines.
+  It has no `before` and no marks, and its code is only unchanged lines.
+- **A design** (`kind: "design"`) explains a change before its code exists.
+  With a base (`source.base`) it has a `before`, as a change has; a design
+  of a new system has no `before` and no marks.
 
 ```elixir
 {:ok, doc} = Poney.read(File.read!("change.poney"))
@@ -42,8 +48,8 @@ Enum.find(doc.model.entities, &(&1.id == ref.id)).name
 #=> "Order service"
 ```
 
-A mark's ref may name an element of `walkthrough.removed`: one the change
-removes.
+A ref may name an element of the model or of the walkthrough's `before`:
+an element that the change removes is only in `before`.
 
 ## Show a scene in a page
 

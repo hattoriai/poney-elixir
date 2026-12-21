@@ -7,6 +7,10 @@ defmodule Poney.Rules do
   # extensions are declared. Errors make the document invalid; W1 and
   # unknown optional extensions are warnings.
   #
+  # A change has two models: the document's, and the walkthrough's "before".
+  # The rules of a model apply to each (R13), and a view names elements of
+  # either.
+  #
   # This reader knows no extension: a required one makes the document
   # invalid, an optional one is kept and reported (§8.4).
 
@@ -30,34 +34,68 @@ defmodule Poney.Rules do
 
   @spec check(map()) :: [Issue.t()]
   def check(doc) do
-    index = index(doc)
+    models = models(doc)
+    index = union(models)
 
+    Enum.flat_map(models, &model/1) ++
+      Enum.flat_map(
+        [
+          &unique_views/2,
+          &repositories/2,
+          &views/2,
+          &walkthroughs/2,
+          &default_view/2,
+          &styles/2,
+          &extensions/2
+        ],
+        & &1.(doc, index)
+      )
+  end
+
+  # The rules of one model, at its path: the document's, or a walkthrough's
+  # "before" (R13).
+  defp model(index) do
     [
       &unique/2,
       &entities/2,
       &relationships/2,
-      &repositories/2,
+      &model_repositories/2,
       &data_types/2,
       &data_relations/2,
       &data_flows/2,
       &behaviors/2,
-      &use_cases/2,
-      &views/2,
-      &walkthroughs/2,
-      &default_view/2,
-      &styles/2,
-      &extensions/2
+      &use_cases/2
     ]
-    |> Enum.flat_map(& &1.(doc, index))
+    |> Enum.flat_map(& &1.(index.model, index))
   end
 
   # ── Index ───────────────────────────────────────────────────────────────
 
-  defp index(doc) do
-    m = doc["model"]
+  @elements [
+    :entities,
+    :relationships,
+    :data_types,
+    :data_relations,
+    :data_flows,
+    :behaviors,
+    :use_cases
+  ]
+
+  # The model, and the model before each change, each with its path.
+  defp models(doc) do
+    befores =
+      for {%{"before" => before}, i} when is_map(before) <- Enum.with_index(doc["walkthroughs"]),
+          do: index(before, ["walkthroughs", i, "before"], doc)
+
+    [index(doc["model"], ["model"], doc) | befores]
+  end
+
+  defp index(m, at, doc) do
     by_id = &Map.new(&1, fn item -> {item["id"], item} end)
 
     %{
+      model: m,
+      at: at,
       entities: by_id.(m["entities"]),
       relationships: by_id.(m["relationships"]),
       data_types: by_id.(m["dataTypes"]),
@@ -65,9 +103,27 @@ defmodule Poney.Rules do
       data_flows: by_id.(m["dataFlows"]),
       behaviors: by_id.(m["behaviors"]),
       use_cases: by_id.(m["useCases"]),
-      views: by_id.(doc["views"])
+      views: by_id.(doc["views"]),
+      repositories: MapSet.new(doc["project"]["repositories"], & &1["id"])
     }
   end
+
+  # The elements of every model, for the views (R11): a view names elements
+  # of the model or of a walkthrough's "before", as each mode draws what its
+  # model has. An element in several models is the first one's.
+  defp union(models) do
+    models
+    |> Enum.reduce(fn index, acc ->
+      Map.merge(acc, Map.take(index, @elements), fn _key, first, later ->
+        Map.merge(later, first)
+      end)
+    end)
+    |> Map.put(:models, models)
+  end
+
+  # Every version of an entity, one from each model that has it.
+  defp versions(index, id),
+    do: for(i <- index.models, Map.has_key?(i.entities, id), do: i.entities[id])
 
   # Every message of an interaction, in fragments too.
   defp messages(steps) do
@@ -150,20 +206,12 @@ defmodule Poney.Rules do
 
   # ── R1: identifiers are unique ──────────────────────────────────────────
 
-  @collections [
-    {["model", "entities"]},
-    {["model", "relationships"]},
-    {["model", "dataTypes"]},
-    {["model", "dataRelations"]},
-    {["model", "dataFlows"]},
-    {["model", "behaviors"]},
-    {["model", "useCases"]},
-    {["views"]}
-  ]
+  @collections ~w(entities relationships dataTypes dataRelations dataFlows behaviors useCases)
 
-  defp unique(doc, _index) do
-    Enum.flat_map(@collections, fn {path} -> duplicates(get_in(doc, path), path) end)
-  end
+  defp unique(m, index),
+    do: Enum.flat_map(@collections, &duplicates(m[&1], index.at ++ [&1]))
+
+  defp unique_views(doc, _index), do: duplicates(doc["views"], ["views"])
 
   defp duplicates(items, path),
     do: repeated(ids_at(items, path), &~s(Duplicate id "#{&1}"))
@@ -187,14 +235,14 @@ defmodule Poney.Rules do
   defp entity(index, id, path) do
     if is_nil(id) or Map.has_key?(index.entities, id),
       do: [],
-      else: [unknown(path, "entity", id, Map.keys(index.entities), "entity to model.entities")]
+      else: [unknown(path, "entity", id, Map.keys(index.entities), add_to(index, "entity"))]
   end
 
   defp data_type(index, id, path) do
     if is_nil(id) or Map.has_key?(index.data_types, id),
       do: [],
       else: [
-        unknown(path, "data type", id, Map.keys(index.data_types), "data type to model.dataTypes")
+        unknown(path, "data type", id, Map.keys(index.data_types), add_to(index, "data type"))
       ]
   end
 
@@ -207,10 +255,15 @@ defmodule Poney.Rules do
           "relationship",
           id,
           Map.keys(index.relationships),
-          "relationship to model.relationships"
+          add_to(index, "relationship")
         )
       ]
   end
+
+  # "entity to model.entities", or to the model before a change.
+  defp add_to(index, "entity"), do: "entity to #{Issue.path(index.at)}.entities"
+  defp add_to(index, "data type"), do: "data type to #{Issue.path(index.at)}.dataTypes"
+  defp add_to(index, "relationship"), do: "relationship to #{Issue.path(index.at)}.relationships"
 
   defp unknown(path, what, id, candidates, add) do
     Issue.error(Issue.path(path), ~s(Unknown #{what} "#{id}"), did_you_mean(id, candidates, add))
@@ -222,8 +275,8 @@ defmodule Poney.Rules do
 
   # ── R2: entities ────────────────────────────────────────────────────────
 
-  defp entities(doc, index) do
-    each(doc["model"]["entities"], ["model", "entities"], fn e, path ->
+  defp entities(m, index) do
+    each(m["entities"], index.at ++ ["entities"], fn e, path ->
       entity(index, e["parent"], path ++ ["parent"]) ++
         cycle(e, index, path) ++ members_of(e, path) ++ node_parent(e, index, path)
     end)
@@ -298,8 +351,8 @@ defmodule Poney.Rules do
 
   # ── R3–R6: relationships and data ───────────────────────────────────────
 
-  defp relationships(doc, index) do
-    each(doc["model"]["relationships"], ["model", "relationships"], fn r, path ->
+  defp relationships(m, index) do
+    each(m["relationships"], index.at ++ ["relationships"], fn r, path ->
       entity(index, r["source"], path ++ ["source"]) ++
         entity(index, r["target"], path ++ ["target"]) ++
         each(r["data"], path ++ ["data"], &data_type(index, &1, &2)) ++
@@ -352,29 +405,37 @@ defmodule Poney.Rules do
 
   # ── R16: repositories ───────────────────────────────────────────────────
 
-  defp repositories(doc, _index) do
+  defp repositories(doc, index) do
     listed = doc["project"]["repositories"]
 
     duplicates =
       repeated(ids_at(listed, ["project", "repositories"]), &~s(Duplicate repository "#{&1}"))
 
-    ids = MapSet.new(listed, & &1["id"])
-    repo = fn item, path -> repository(item["repository"], ids, path ++ ["repository"]) end
-    m = doc["model"]
+    repo = repo(index)
 
     duplicates ++
-      each(m["entities"], ["model", "entities"], fn e, at ->
-        repo.(e, at) ++ each(e["sourceRefs"], at ++ ["sourceRefs"], repo)
-      end) ++
-      each(m["dataTypes"], ["model", "dataTypes"], fn t, at ->
-        each(t["sourceRefs"], at ++ ["sourceRefs"], repo)
-      end) ++
       each(doc["walkthroughs"], ["walkthroughs"], fn w, at ->
         each(w["scenes"], at ++ ["scenes"], fn s, at ->
           each(s["code"], at ++ ["code"], repo) ++ each(s["proof"], at ++ ["proof"], repo)
         end)
       end)
   end
+
+  defp model_repositories(m, index) do
+    repo = repo(index)
+
+    each(m["entities"], index.at ++ ["entities"], fn e, at ->
+      repo.(e, at) ++ each(e["sourceRefs"], at ++ ["sourceRefs"], repo)
+    end) ++
+      each(m["dataTypes"], index.at ++ ["dataTypes"], fn t, at ->
+        each(t["sourceRefs"], at ++ ["sourceRefs"], repo)
+      end)
+  end
+
+  defp repo(index),
+    do: fn item, path ->
+      repository(item["repository"], index.repositories, path ++ ["repository"])
+    end
 
   defp repository(nil, _ids, _path), do: []
 
@@ -397,8 +458,8 @@ defmodule Poney.Rules do
     end
   end
 
-  defp data_types(doc, index) do
-    each(doc["model"]["dataTypes"], ["model", "dataTypes"], fn t, path ->
+  defp data_types(m, index) do
+    each(m["dataTypes"], index.at ++ ["dataTypes"], fn t, path ->
       entity(index, t["ownedBy"], path ++ ["ownedBy"]) ++
         entity(index, t["storedIn"], path ++ ["storedIn"]) ++ fields(t, index, path)
     end)
@@ -437,8 +498,8 @@ defmodule Poney.Rules do
     end
   end
 
-  defp data_relations(doc, index) do
-    each(doc["model"]["dataRelations"], ["model", "dataRelations"], fn r, path ->
+  defp data_relations(m, index) do
+    each(m["dataRelations"], index.at ++ ["dataRelations"], fn r, path ->
       via =
         with via when via not in [nil, ""] <- r["via"],
              false <- Enum.any?([r["from"], r["to"]], &has_field?(index, &1, via)) do
@@ -459,8 +520,8 @@ defmodule Poney.Rules do
     end
   end
 
-  defp data_flows(doc, index) do
-    each(doc["model"]["dataFlows"], ["model", "dataFlows"], fn f, path ->
+  defp data_flows(m, index) do
+    each(m["dataFlows"], index.at ++ ["dataFlows"], fn f, path ->
       entity(index, f["source"], path ++ ["source"]) ++
         entity(index, f["target"], path ++ ["target"]) ++
         relationship(index, f["via"], path ++ ["via"]) ++
@@ -470,8 +531,8 @@ defmodule Poney.Rules do
 
   # ── R7–R9: behaviors ────────────────────────────────────────────────────
 
-  defp behaviors(doc, index) do
-    each(doc["model"]["behaviors"], ["model", "behaviors"], fn b, path ->
+  defp behaviors(m, index) do
+    each(m["behaviors"], index.at ++ ["behaviors"], fn b, path ->
       behavior_rules(b, index, path)
     end)
   end
@@ -785,8 +846,8 @@ defmodule Poney.Rules do
 
   # ── R10: use cases ──────────────────────────────────────────────────────
 
-  defp use_cases(doc, index) do
-    each(doc["model"]["useCases"], ["model", "useCases"], fn c, path ->
+  defp use_cases(m, index) do
+    each(m["useCases"], index.at ++ ["useCases"], fn c, path ->
       Enum.flat_map(["actors", "supporting", "realizedBy"], fn key ->
         each(c[key], path ++ [key], &entity(index, &1, &2))
       end) ++
@@ -805,11 +866,11 @@ defmodule Poney.Rules do
 
   defp views(doc, index) do
     each(doc["views"], ["views"], fn v, path ->
-      entity(index, v["scope"], path ++ ["scope"]) ++ view(v, doc, index, path)
+      entity(index, v["scope"], path ++ ["scope"]) ++ view(v, index, path)
     end)
   end
 
-  defp view(%{"type" => type} = v, _doc, index, path)
+  defp view(%{"type" => type} = v, index, path)
        when type in ~w(architecture map dependency class) do
     shown = MapSet.new(v["entities"])
     {key, groups} = groups(v)
@@ -821,11 +882,12 @@ defmodule Poney.Rules do
       class_members(v, shown, index, path) ++ collapsed(v, shown, groups, index, path)
   end
 
-  defp view(%{"type" => "timeline"} = v, _doc, index, path),
+  defp view(%{"type" => "timeline"} = v, index, path),
     do: behavior_of_kind(index, v["timeline"], "timeline", path ++ ["timeline"])
 
-  defp view(%{"type" => "deployment"} = v, doc, index, path) do
-    projected = deployed(v, doc, index)
+  # What each model deploys on the view's nodes.
+  defp view(%{"type" => "deployment"} = v, index, path) do
+    projected = index.models |> Enum.map(&deployed(v, &1)) |> Enum.reduce(&MapSet.union/2)
 
     each(v["nodes"], path ++ ["nodes"], fn n, at ->
       entity(index, n, at) ++
@@ -865,25 +927,25 @@ defmodule Poney.Rules do
       end)
   end
 
-  defp view(%{"type" => "sequence"} = v, _doc, index, path),
+  defp view(%{"type" => "sequence"} = v, index, path),
     do: behavior_of_kind(index, v["interaction"], "interaction", path ++ ["interaction"])
 
-  defp view(%{"type" => "activity"} = v, _doc, index, path),
+  defp view(%{"type" => "activity"} = v, index, path),
     do: behavior_of_kind(index, v["activity"], "activity", path ++ ["activity"])
 
-  defp view(%{"type" => "state"} = v, _doc, index, path),
+  defp view(%{"type" => "state"} = v, index, path),
     do: behavior_of_kind(index, v["stateMachine"], "state-machine", path ++ ["stateMachine"])
 
-  defp view(%{"type" => "erd"} = v, _doc, index, path),
+  defp view(%{"type" => "erd"} = v, index, path),
     do: each(v["dataTypes"], path ++ ["dataTypes"], &data_type(index, &1, &2))
 
-  defp view(%{"type" => "dataflow"} = v, _doc, index, path),
+  defp view(%{"type" => "dataflow"} = v, index, path),
     do: each(v["flows"], path ++ ["flows"], &known(index.data_flows, &1, &2, "data flow"))
 
-  defp view(%{"type" => "extension"} = v, _doc, index, path),
+  defp view(%{"type" => "extension"} = v, index, path),
     do: each(v["entities"], path ++ ["entities"], &entity(index, &1, &2))
 
-  defp view(%{"type" => "usecase"} = v, _doc, index, path),
+  defp view(%{"type" => "usecase"} = v, index, path),
     do: each(v["useCases"], path ++ ["useCases"], &known(index.use_cases, &1, &2, "use case"))
 
   defp groups(%{"type" => "architecture", "groups" => groups}), do: {"groups", groups}
@@ -976,17 +1038,20 @@ defmodule Poney.Rules do
       case {MapSet.member?(shown, id), index.entities[id]} do
         {false, _} -> [Issue.error(Issue.path(at), ~s("#{id}" is not in this view))]
         {true, nil} -> []
-        {true, e} -> named_members(e, names, at)
+        {true, e} -> named_members(e, versions(index, id), names, at)
       end
     end)
   end
 
   defp class_members(_view, _shown, _index, _path), do: []
 
-  defp named_members(e, names, path) do
+  # The members of any version of the entity, in the model or before a change.
+  defp named_members(e, versions, names, path) do
     all =
-      Enum.map((e["attributes"] || []) ++ (e["operations"] || []), & &1["name"]) ++
-        (e["literals"] || [])
+      Enum.flat_map(versions, fn v ->
+        Enum.map((v["attributes"] || []) ++ (v["operations"] || []), & &1["name"]) ++
+          (v["literals"] || [])
+      end)
 
     hint = fn
       _name when all == [] -> ~s(Add it to the entity's "attributes", "operations" or "literals".)
@@ -1002,16 +1067,16 @@ defmodule Poney.Rules do
     end
   end
 
-  # What a deployment view shows (§6): its nodes, the nodes inside them
-  # that hold something shown, and what is deployed on them. An entity
-  # deployed on several shown nodes is on the first one.
-  defp deployed(v, doc, index) do
-    children = Enum.group_by(doc["model"]["entities"], & &1["parent"], & &1["id"])
+  # What a deployment view shows (§6) in one model: its nodes, the nodes
+  # inside them that hold something shown, and what is deployed on them. An
+  # entity deployed on several shown nodes is on the first one.
+  defp deployed(v, index) do
+    children = Enum.group_by(index.model["entities"], & &1["parent"], & &1["id"])
     nodes = Enum.reduce(v["nodes"], [], &add_node(&1, &2, children, index))
     shown_nodes = MapSet.new(nodes)
 
     node_of =
-      Enum.reduce(doc["model"]["relationships"], %{}, fn r, node_of ->
+      Enum.reduce(index.model["relationships"], %{}, fn r, node_of ->
         if r["kind"] == "deployed-on" and MapSet.member?(shown_nodes, r["target"]) and
              not node?(index, r["source"]) and not Map.has_key?(node_of, r["source"]),
            do: Map.put(node_of, r["source"], r["target"]),
@@ -1057,6 +1122,9 @@ defmodule Poney.Rules do
     end
   end
 
+  # An entity is inside a group in one model at least.
+  defp in_group?(index, id, group), do: Enum.any?(versions(index, id), &(&1["parent"] == group))
+
   defp collapsed(%{"type" => "map"} = v, shown, _groups, index, path) do
     each(v["passThrough"], path ++ ["passThrough"], &entity(index, &1, &2)) ++
       each(v["collapsed"], path ++ ["collapsed"], fn c, at ->
@@ -1064,7 +1132,7 @@ defmodule Poney.Rules do
           not MapSet.member?(shown, c) ->
             [Issue.error(Issue.path(at), ~s("#{c}" is not in this view))]
 
-          not Enum.any?(v["entities"], &(get_in(index.entities, [&1, "parent"]) == c)) ->
+          not Enum.any?(v["entities"], &in_group?(index, &1, c)) ->
             [
               Issue.error(
                 Issue.path(at),
@@ -1105,86 +1173,31 @@ defmodule Poney.Rules do
   # ── R13, R14: walkthroughs ──────────────────────────────────────────────
 
   defp walkthroughs(doc, index) do
+    [model | _] = index.models
+
     each(doc["walkthroughs"], ["walkthroughs"], fn w, path ->
-      walkthrough(w, doc["walkthroughs"], index, path)
+      was = Enum.find(index.models, &(&1.at == path ++ ["before"]))
+      walkthrough(w, doc, model, was, path)
     end)
   end
 
-  defp walkthrough(w, all, index, path) do
-    removed = w["removed"]
-    gone_entities = MapSet.new(removed["entities"], & &1["id"])
+  # `index` is the document's model, and `was` the walkthrough's "before",
+  # when it has one.
+  defp walkthrough(w, doc, index, was, path) do
+    known = fn key, at -> known_ref(key, at, index, was) end
 
-    gone =
-      MapSet.new(
-        Enum.map(removed["entities"], &"entity:#{&1["id"]}") ++
-          Enum.map(removed["relationships"], &"relationship:#{&1["id"]}") ++
-          Enum.map(
-            removed["transitions"],
-            &"transition:#{&1["stateMachine"]}:#{&1["transition"]["id"]}"
-          )
-      )
-
-    known = fn key, at -> known_ref(key, at, index, gone) end
-
-    removed_rules(removed, index, gone_entities, path ++ ["removed"]) ++
-      story(w, path) ++
-      tour_marks(w, path) ++
+    story(w, path) ++
+      needs_before(w, path) ++
+      tour(w, path) ++
       new_system(w, path) ++
+      same_ends(w["before"], doc["model"], path ++ ["before"]) ++
       options(w, index, path) ++
-      builds_design(w, all, path) ++
+      builds_design(w, doc["walkthroughs"], path) ++
       view_ref(w["overview"], index, path ++ ["overview"]) ++
       each(w["marks"], path ++ ["marks"], fn m, at ->
-        known.(m["ref"], at ++ ["ref"]) ++ mark_state(m, gone, at)
+        known.(m["ref"], at ++ ["ref"]) ++ mark_state(m, index, was, at)
       end) ++
       each(w["scenes"], path ++ ["scenes"], fn s, at -> scene(s, w, index, known, at) end)
-  end
-
-  defp removed_rules(removed, index, gone_entities, path) do
-    each(removed["entities"], path ++ ["entities"], &still_in_model(&1, index.entities, &2)) ++
-      each(removed["relationships"], path ++ ["relationships"], fn r, at ->
-        still_in_model(r, index.relationships, at) ++ removed_ends(r, index, gone_entities, at)
-      end) ++
-      each(removed["transitions"], path ++ ["transitions"], &removed_transition(&1, index, &2))
-  end
-
-  defp still_in_model(element, model, path) do
-    if Map.has_key?(model, element["id"]),
-      do: [
-        Issue.error(
-          Issue.path(path ++ ["id"]),
-          ~s("#{element["id"]}" is removed but still in the model)
-        )
-      ],
-      else: []
-  end
-
-  # A removed relationship's ends are in the model, or removed too.
-  defp removed_ends(r, index, gone_entities, path) do
-    for end_ <- ["source", "target"],
-        not Map.has_key?(index.entities, r[end_]),
-        not MapSet.member?(gone_entities, r[end_]) do
-      Issue.error(Issue.path(path ++ [end_]), ~s(Unknown entity "#{r[end_]}"))
-    end
-  end
-
-  defp removed_transition(t, index, path) do
-    case behavior(index, t["stateMachine"], "state-machine") do
-      nil ->
-        [
-          Issue.error(
-            Issue.path(path ++ ["stateMachine"]),
-            ~s(Unknown state machine "#{t["stateMachine"]}")
-          )
-        ]
-
-      machine ->
-        for end_ <- ["from", "to"], not has_id?(machine, "states", t["transition"][end_]) do
-          Issue.error(
-            Issue.path(path ++ ["transition", end_]),
-            ~s(Unknown state "#{t["transition"][end_]}")
-          )
-        end
-    end
   end
 
   # R14: a change, and a design with a base, say how it is before and after.
@@ -1212,11 +1225,26 @@ defmodule Poney.Rules do
   defp story_hint("design", side), do: "Say in one line how the system is #{side} the design."
 
   # A design with no base describes a new system.
-  defp new_system?(w), do: w["kind"] == "design" and is_nil((w["source"] || %{})["base"])
+  defp new_system?(w), do: w["kind"] == "design" and (w["source"] || %{})["base"] in [nil, ""]
+
+  # R14: a change, and a design with a base, hold the model before it.
+  defp needs_before(%{"kind" => kind} = w, path) when kind in ["change", "design"] do
+    if new_system?(w) or is_map(w["before"]),
+      do: [],
+      else: [
+        Issue.error(
+          Issue.path(path ++ ["before"]),
+          ~s(A #{kind} walkthrough needs "before"),
+          ~s(Write the model of the system before the change in "before": the elements the walkthrough shows, as they were. An element that stays keeps its id.)
+        )
+      ]
+  end
+
+  defp needs_before(_walkthrough, _path), do: []
 
   @new_system_hint ~s(A design with no "source.base" is a new system, where everything is new. To change a system that exists, give the commit it starts from in "source.base".)
 
-  # R14: in a new system everything is new, so there are no marks and nothing is removed.
+  # R14: in a new system everything is new, so there are no marks and no "before".
   defp new_system(w, path) do
     if new_system?(w) do
       marks =
@@ -1224,21 +1252,91 @@ defmodule Poney.Rules do
           [Issue.error(Issue.path(at), "A design of a new system has no marks", @new_system_hint)]
         end)
 
-      removed =
-        for k <- ["entities", "relationships", "transitions"],
-            {_, j} <- Enum.with_index(w["removed"][k]) do
-          Issue.error(
-            Issue.path(path ++ ["removed", k, j]),
-            "A design of a new system removes nothing",
-            @new_system_hint
-          )
-        end
-
-      marks ++ removed
+      marks ++
+        no_before(w, path, ~s(A design of a new system has no "before"), @new_system_hint)
     else
       []
     end
   end
+
+  defp no_before(%{"before" => before}, path, message, hint) when is_map(before),
+    do: [Issue.error(Issue.path(path ++ ["before"]), message, hint)]
+
+  defp no_before(_walkthrough, _path, _message, _hint), do: []
+
+  @same_ends_hint ~s(A line that now joins other elements is a new line: give it an id of its own, and keep the old one only in "before".)
+
+  # R20: a line in both models joins the same two elements. A line that now
+  # joins other elements is a new line, with an id of its own.
+  defp same_ends(nil, _model, _path), do: []
+
+  defp same_ends(before, model, path) do
+    source_target = &{&1["source"], &1["target"]}
+    from_to = &{&1["from"], &1["to"]}
+
+    lines_ends(
+      before["relationships"],
+      model["relationships"],
+      source_target,
+      path,
+      "relationships"
+    ) ++
+      lines_ends(before["dataRelations"], model["dataRelations"], from_to, path, "dataRelations") ++
+      lines_ends(before["dataFlows"], model["dataFlows"], source_target, path, "dataFlows") ++
+      each(before["behaviors"], path ++ ["behaviors"], fn b, at ->
+        same = Enum.find(model["behaviors"], &(&1["id"] == b["id"] and &1["kind"] == b["kind"]))
+        behavior_ends(b, same, at)
+      end)
+  end
+
+  defp lines_ends(was, now, ends, path, key) do
+    later = Map.new(now, &{&1["id"], &1})
+
+    each(was, path ++ [key], fn t, at ->
+      with %{} = n <- later[t["id"]],
+           {{a, b}, {c, d}} when {a, b} != {c, d} <- {ends.(t), ends.(n)} do
+        [
+          Issue.error(
+            Issue.path(at),
+            ~s("#{t["id"]}" joins "#{a}" to "#{b}" before the change, and "#{c}" to "#{d}" after it),
+            @same_ends_hint
+          )
+        ]
+      else
+        _ -> []
+      end
+    end)
+  end
+
+  defp behavior_ends(%{"kind" => "activity"} = b, %{} = after_, path),
+    do: lines_ends(b["flows"], after_["flows"], &{&1["from"], &1["to"]}, path, "flows")
+
+  defp behavior_ends(%{"kind" => "state-machine"} = b, %{} = after_, path),
+    do:
+      lines_ends(
+        b["transitions"],
+        after_["transitions"],
+        &{&1["from"], &1["to"]},
+        path,
+        "transitions"
+      )
+
+  defp behavior_ends(%{"kind" => "interaction"} = b, %{} = after_, path) do
+    now = Map.new(messages(after_["steps"]), &{&1["id"], &1})
+
+    for m <- messages(b["steps"]),
+        n = now[m["id"]],
+        not is_nil(n),
+        n["from"] != m["from"] or n["to"] != m["to"] do
+      Issue.error(
+        Issue.path(path ++ ["steps"]),
+        ~s(The message "#{m["id"]}" goes from "#{m["from"]}" to "#{m["to"]}" before the change, and from "#{n["from"]}" to "#{n["to"]}" after it),
+        @same_ends_hint
+      )
+    end
+  end
+
+  defp behavior_ends(_before, _after, _path), do: []
 
   # R14: only a design has options, and an option's view is in the document.
   defp options(w, index, path) do
@@ -1298,7 +1396,8 @@ defmodule Poney.Rules do
 
   defp builds_design(_walkthrough, _all, _path), do: []
 
-  defp tour_marks(%{"kind" => "tour", "marks" => marks}, path) do
+  # R14: a tour has no marks and no "before".
+  defp tour(%{"kind" => "tour", "marks" => marks} = w, path) do
     each(marks, path ++ ["marks"], fn _, at ->
       [
         Issue.error(
@@ -1307,10 +1406,16 @@ defmodule Poney.Rules do
           ~s(A tour shows code as it is. Remove the marks, or set "kind": "change".)
         )
       ]
-    end)
+    end) ++
+      no_before(
+        w,
+        path,
+        ~s(A tour has no "before"),
+        ~s(A tour shows code as it is. Remove "before", or set "kind": "change".)
+      )
   end
 
-  defp tour_marks(_walkthrough, _path), do: []
+  defp tour(_walkthrough, _path), do: []
 
   defp view_ref(nil, _index, _path), do: []
 
@@ -1320,36 +1425,34 @@ defmodule Poney.Rules do
       else: [Issue.error(Issue.path(path), ~s(Unknown view "#{id}"))]
   end
 
-  defp mark_state(m, gone, path) do
-    case Ref.parse(m["ref"]) do
-      {:ok, ref} ->
-        removed? = MapSet.member?(gone, Ref.key(ref))
+  @marks_hint ~s(Poney finds what is new, changed and removed from "before" and the model. Give a mark only for a note, or to mark as changed an element whose description stayed the same.)
 
-        cond do
-          m["state"] == "removed" and not removed? ->
-            [
-              Issue.error(
-                Issue.path(path ++ ["state"]),
-                ~s("#{m["ref"]}" is marked removed but is not in "removed")
-              )
-            ]
+  # R13: a mark agrees with the two models. "new" is not in "before",
+  # "removed" is not in the model, and "changed" is in both.
+  defp mark_state(_mark, _index, nil, _path), do: []
 
-          m["state"] != "removed" and removed? ->
-            [
-              Issue.error(
-                Issue.path(path ++ ["state"]),
-                ~s("#{m["ref"]}" is in "removed" but marked #{m["state"]})
-              )
-            ]
-
-          true ->
-            []
-        end
-
-      :error ->
-        []
+  defp mark_state(m, index, was, path) do
+    with {:ok, ref} <- Ref.parse(m["ref"]),
+         {before?, after?} when before? or after? <- {exists?(ref, was), exists?(ref, index)},
+         message when is_binary(message) <- mark_message(m["ref"], m["state"], before?, after?) do
+      [Issue.error(Issue.path(path ++ ["state"]), message, @marks_hint)]
+    else
+      _ -> []
     end
   end
+
+  defp mark_message(ref, "new", true, _after?), do: ~s("#{ref}" is marked new but is in "before")
+
+  defp mark_message(ref, "removed", _before?, true),
+    do: ~s("#{ref}" is marked removed but is in the model)
+
+  defp mark_message(ref, "changed", true, false),
+    do: ~s("#{ref}" is marked changed but is not in the model)
+
+  defp mark_message(ref, "changed", false, true),
+    do: ~s("#{ref}" is marked changed but is not in "before")
+
+  defp mark_message(_ref, _state, _before?, _after?), do: nil
 
   defp scene(s, w, index, known, path) do
     tour_code(s, w, path) ++
@@ -1380,7 +1483,7 @@ defmodule Poney.Rules do
   defp code_message("tour", line), do: ~s(A tour shows code as it is, but this line is "#{line}")
   defp code_message("design", line), do: ~s(A design has no diff yet, but this line is "#{line}")
 
-  defp known_ref(key, path, index, gone) do
+  defp known_ref(key, path, index, was) do
     case Ref.parse(key) do
       :error ->
         [
@@ -1392,22 +1495,23 @@ defmodule Poney.Rules do
         ]
 
       {:ok, ref} ->
-        if exists?(ref, index) or MapSet.member?(gone, Ref.key(ref)),
+        if exists?(ref, index) or (was != nil and exists?(ref, was)),
           do: [],
           else: [
             Issue.error(
               Issue.path(path),
               ~s(Nothing in the model matches "#{key}"),
-              did_you_mean(key, ref_keys(index, gone), "element")
+              did_you_mean(key, Enum.uniq(ref_keys(index) ++ ref_keys(was)), "element")
             )
           ]
     end
   end
 
-  # Every ref key of a document, for suggestions.
-  defp ref_keys(index, gone) do
-    Enum.to_list(gone) ++
-      Enum.map(Map.keys(index.entities), &"entity:#{&1}") ++
+  # Every ref key of a model, for suggestions.
+  defp ref_keys(nil), do: []
+
+  defp ref_keys(index) do
+    Enum.map(Map.keys(index.entities), &"entity:#{&1}") ++
       Enum.map(Map.keys(index.relationships), &"relationship:#{&1}") ++
       Enum.flat_map(index.data_types, fn {id, d} ->
         ["dataType:#{id}" | Enum.map(d["fields"], &"dataType:#{id}##{&1["name"]}")]
@@ -1443,12 +1547,17 @@ defmodule Poney.Rules do
     end
   end
 
-  defp styles(doc, _index) do
+  # The kinds of the entities of every model: an entity in several is the
+  # first one's.
+  defp styles(doc, index) do
     styled = doc["presentation"]["kinds"]
 
     # A kind with a default style takes it.
-    doc["model"]["entities"]
-    |> Enum.map(& &1["kind"])
+    index.models
+    |> Enum.flat_map(& &1.model["entities"])
+    |> Enum.map(& &1["id"])
+    |> Enum.uniq()
+    |> Enum.map(&index.entities[&1]["kind"])
     |> Enum.uniq()
     |> Enum.reject(&(Map.has_key?(styled, &1) or &1 in @styled_by_default))
     |> Enum.map(
@@ -1461,9 +1570,8 @@ defmodule Poney.Rules do
 
   # ── §8.4: extensions ────────────────────────────────────────────────────
 
-  defp extensions(doc, _index) do
+  defp extensions(doc, index) do
     declared = MapSet.new(doc["extensions"], & &1["name"])
-    m = doc["model"]
 
     uses =
       each(doc["extensions"], ["extensions"], fn use, at ->
@@ -1483,19 +1591,24 @@ defmodule Poney.Rules do
       end)
 
     uses ++
-      each(m["entities"], ["model", "entities"], fn e, at ->
-        kind(e["kind"], @core_entity_kinds, declared, at ++ ["kind"]) ++
-          facets(e["ext"], declared, at)
-      end) ++
-      each(m["relationships"], ["model", "relationships"], fn r, at ->
-        kind(r["kind"], @core_relationship_kinds, declared, at ++ ["kind"]) ++
-          facets(r["ext"], declared, at)
-      end) ++
-      each(m["dataTypes"], ["model", "dataTypes"], &facets(&1["ext"], declared, &2)) ++
-      each(m["useCases"], ["model", "useCases"], &facets(&1["ext"], declared, &2)) ++
+      Enum.flat_map(index.models, &model_extensions(&1.model, &1.at, declared)) ++
       each(doc["views"], ["views"], fn v, at ->
         facets(v["ext"], declared, at) ++ extension_view(v, declared, at)
       end)
+  end
+
+  # The kinds and facets of one model: the document's, or one before a change.
+  defp model_extensions(m, path, declared) do
+    each(m["entities"], path ++ ["entities"], fn e, at ->
+      kind(e["kind"], @core_entity_kinds, declared, at ++ ["kind"]) ++
+        facets(e["ext"], declared, at)
+    end) ++
+      each(m["relationships"], path ++ ["relationships"], fn r, at ->
+        kind(r["kind"], @core_relationship_kinds, declared, at ++ ["kind"]) ++
+          facets(r["ext"], declared, at)
+      end) ++
+      each(m["dataTypes"], path ++ ["dataTypes"], &facets(&1["ext"], declared, &2)) ++
+      each(m["useCases"], path ++ ["useCases"], &facets(&1["ext"], declared, &2))
   end
 
   defp kind(kind, core, declared, path) do

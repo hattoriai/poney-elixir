@@ -6,6 +6,45 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the library follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The Poney format has its own version (`Poney.format_version/0`).
 
+## [0.4.0] - 2026-12-21
+
+The library reads and writes the Poney format 0.5.0, from the specification
+of Poney v0.8.0.
+
+### Added
+
+- A change, and a design with a base, hold the system before the change as
+  a model of its own: `Poney.Walkthrough`'s `before`, a `Poney.Model`. The
+  states of new, changed and removed elements follow from the two models;
+  marks are optional, and add a note.
+- The model before a change follows the rules of a model (R1 to R10, R15,
+  R17, R19), with paths under `walkthroughs.<i>.before`. A view names
+  elements of the model or of a walkthrough's `before`.
+- The new parts of rules R13 and R14: a change, and a design with a base,
+  have `before`; a tour and a design of a new system have none; a mark
+  agrees with the two models (`new` is not in `before`, `removed` is not in
+  the model, `changed` is in both).
+- Rule R20: a relationship, data relation, data flow, activity flow,
+  transition or message that is in `before` and in the model joins the same
+  two elements in both.
+
+### Changed
+
+- `Poney.format_version/0` is `"0.5.0"`. A document of format 0.4.0 is
+  upgraded when it is read, as the specification says: each change, and
+  each design with a base, gets `before` from the model, its marks and what
+  `removed` held; each mark gets the state that the two models give; and
+  the views that drew the removed entities list them.
+- A design whose `source.base` is empty is a design of a new system, as in
+  Poney's reference reader.
+- `mix poney.spec` copies the specification from Poney `v0.8.0`.
+
+### Removed
+
+- A walkthrough's `removed`, with `Poney.Walkthrough.Removed` and
+  `Poney.Walkthrough.RemovedTransition`: `before` holds the removed
+  elements.
+
 ## [0.3.0] - 2026-12-16
 
 The library reads and writes the Poney format 0.4.0, from the specification
